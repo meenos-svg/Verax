@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 19 December 2026 (lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test).
+**Started:** 19 December 2026. **Last updated:** 19 December 2026 (engulf a page; earlier, lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -54,6 +54,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 26 | One engine, many chips (CPU matrix unit, 8-bit, room for the NPU and graphics chip) | 19 Dec 2026 | Partly (my push to use every part of the phone; the kernels written with Claude) | Quantization; hardware-specific kernels; heterogeneous computing |
 | 27 | Time the NPU, and feed it the weights (the "loophole") | 19 Dec 2026 | Partly (the NPU and "make tiny bigger" were my ideas; weights-as-inputs came up with Claude) | Training on inference accelerators; dynamic weights |
 | 28 | The packer (fill each batch with what it still needs) | 19 Dec 2026 (tested; only the self-play fix shipped) | Partly (my idea to pack work before shipping it to the engine; the crate ideas and the test with Claude) | Importance sampling; sequence bucketing; experience replay |
+| 29 | Engulf (swallow a page: learn how to ask about its new kinds, keep its values in the bank) | 19 Dec 2026 (tested off the phone; app PR 160 open) | Yes (my idea to "engulf" a page and let the heart settle it in; the wordings and the guard with Claude) | Continual learning with rehearsal; vocabulary expansion; early stopping; retrieval-augmented models |
 
 ## Each idea in plain words
 
@@ -245,6 +246,13 @@ None of these parts is new on its own. Each one below has earlier research, and 
 - **Result (off the phone, 19 Dec):** light load: 6 merges in 8 rounds, all passed, settled at 4 cells. Heavy load: 6 cells failed and was thrown away, settled at 7 cells. Old skills stayed the same as a copy that never merged, and wrong facts stayed at 0. Details and charts in `docs/verax-design.md`.
 - **Research name:** Progress & Compress and CPG (grow, then compress, repeat); picking the smallest size that still passes is a simple form of architecture/size search.
 - **Key papers:** Schwarz et al. 2018 (https://arxiv.org/abs/1805.06370); Hung et al. 2019 (https://arxiv.org/abs/1910.06562); Hinton, Vinyals and Dean, *Distilling the Knowledge in a Neural Network*, 2015 (https://arxiv.org/abs/1503.02531).
+
+### 29. Engulf a page
+- **Built:** 19 Dec 2026. Tested off the phone first (Python tiny-mark, 3 brains), then app PR 160 (open, not yet tried on the phone).
+- **What it does:** a page is read into cards, and I OK them. Any kind of card tiny doesn't know yet ("length", "grade", "moisture") gets practice wordings in the lesson pile, and Start auto drills them until they're learned, while the old lessons keep being replayed. Only *how to ask* goes into the weights. The values stay on the cards. If a dose leaves the old jobs clearly worse, the brain from before that dose is put back.
+- **Result (off the phone, 19 Dec):** a 40-card Lumber page with 4 new kinds was learned in 400 to 500 steps. Taught wordings scored 100% and wordings it never practised scored 97%, with no made-up values. Old skills were kept (6 to 10 of 786 answers changed). A Concrete page afterwards took 300 to 400 more steps, and the Lumber page stayed at 100%. Growing a new cell didn't help. The old fixed 1,500 steps cost about 3.5 times as much and once damaged old skills.
+- **Research name:** continual learning with rehearsal (experience replay), vocabulary expansion, early stopping, and a retrieval-augmented design where facts live outside the model.
+- **Key papers:** Rolnick et al., *Experience Replay for Continual Learning*, 2019 (https://arxiv.org/abs/1811.11682); Lewis et al., *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*, 2020 (https://arxiv.org/abs/2005.11401).
 
 ## Speed-up tests, 19 December 2026
 
