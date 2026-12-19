@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 19 December 2026 (lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, and the no-backprop tests).
+**Started:** 19 December 2026. **Last updated:** 19 December 2026 (lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -53,6 +53,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 25 | Stop when learned (a lighter way to train) | 19 Dec 2026 | Partly (my goal: train without slamming the CPU; the rule came out of a test with Claude) | Early stopping |
 | 26 | One engine, many chips (CPU matrix unit, 8-bit, room for the NPU and graphics chip) | 19 Dec 2026 | Partly (my push to use every part of the phone; the kernels written with Claude) | Quantization; hardware-specific kernels; heterogeneous computing |
 | 27 | Time the NPU, and feed it the weights (the "loophole") | 19 Dec 2026 | Partly (the NPU and "make tiny bigger" were my ideas; weights-as-inputs came up with Claude) | Training on inference accelerators; dynamic weights |
+| 28 | The packer (fill each batch with what it still needs) | 19 Dec 2026 (tested; only the self-play fix shipped) | Partly (my idea to pack work before shipping it to the engine; the crate ideas and the test with Claude) | Importance sampling; sequence bucketing; experience replay |
 
 ## Each idea in plain words
 
@@ -305,6 +306,7 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
 - **Research name:** early stopping.
 - **Key paper:** Prechelt, *Early Stopping — But When?*, 1998 (in *Neural Networks: Tricks of the Trade*). https://doi.org/10.1007/3-540-49430-8_3
 - **How mine differs:** it stops on "learned and nothing forgotten" (lessons and every old job, plus self-play), not on a held-out loss, and auto then waits for something new to learn.
+- **Fix, app PR 154:** self-play never cleared a miss once it learned it, so the stop never fired. With the fix, a dose of 30 fresh lessons stops at 300-600 steps instead of running 3,000 (about 31-44 CPU-s instead of ~175 off the phone).
 
 ### 26. One engine, many chips
 - **Built:** 19 Dec 2026, app PR 152 (not yet tried on the phone).
@@ -317,6 +319,13 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
 - **What it does:** a Lab button fetches Qualcomm's NPU runtime once. It then times models shaped like tiny's forward pass on the NPU and on the CPU: tiny as it is, a wider tiny, one single call (the fixed cost), and a version where every weight is fed in at each run. That last one is the "loophole": NPUs expect weights fixed inside the model, but training changes them every step.
 - **Research name:** training on inference accelerators; dynamic weights. A toy training graph has run on this exact chip's NPU (ExecuTorch PR 24205, Oct 2026, not merged).
 - **Not measured yet:** it needs the phone.
+
+### 28. The packer
+- **Tested:** 19 Dec 2026, off the phone (real app code, 3 seeds, 30 fresh lessons on a 295-lesson brain). Only the self-play fix it turned up shipped (app PR 154).
+- **What it found:** about 90% of the problems in a dose were already known. The nudge skipped their learning half, but reading them was still about 85% of the engine's time. Drawing batches toward the kinds that still miss saved nothing at the same batch size, because the misses are scattered across every kind. Smaller batches (32 or 16) cut CPU by 30-50% but added wrong facts on wordings it was never taught (about 22-28 of 240 vs 10-23). Length bins gave nothing, because the engine already trims padding per problem. Mixed crates were already there: old jobs ride in every batch.
+- **What it led to:** the biggest saving was elsewhere. The stop-when-learned gate never fired (see 25). The next step is screening the known 85% on another chip, so the CPU only learns from the 10% it gets wrong. The engine now flags known problems for that.
+- **Research name:** importance sampling for training; sequence bucketing; experience replay.
+- **Key paper:** Katharopoulos & Fleuret, *Not All Samples Are Created Equal: Deep Learning with Importance Sampling*, 2018. https://arxiv.org/abs/1803.00942
 
 ## Adding a new idea
 
