@@ -51,9 +51,10 @@ def fact_prompts(topic, thing):
     return [q.replace("{t}", thing).replace("{T}", thing.capitalize()) + "\n" + rule for q in topic.ask]
 
 
-def wording_prompt(topic, n=10):
-    return (f"Write {n} different short questions a person might ask to find out the {topic.what} of something. "
-            f"Write the word THING where the name of the thing goes. Plain everyday words, lowercase, no numbers, "
+def wording_prompt(topic, n=12):
+    return (f"Write {n} different short questions a person might ask to get the {topic.what} of one of these: {topic.things}. "
+            f"Each question asks for that value itself, not a yes/no question. "
+            f"Write the word THING where the name goes. Plain everyday words, lowercase, no numbers, "
             f"at most {MAX_ASK} words each, one per line, nothing else.")
 
 
@@ -73,9 +74,31 @@ def parse_list(reply):
 
 
 def things_from(replies):
-    """Things on both lists, in the first list's order."""
-    a, b = parse_list(replies[0]), set(parse_list(replies[1]))
-    return [t for t in a if t in b]
+    """
+    Things on both lists first, then the rest of either list. (The first run kept only things on both lists, and
+    topics like compounds and minerals came back with 2 to 5 things. A made-up thing still has to survive 3 wordings.)
+    """
+    a, b = parse_list(replies[0]), parse_list(replies[1])
+    both = [t for t in a if t in b]
+    return list(dict.fromkeys(both + a + b))
+
+
+def tidy(raw, topic=None):
+    """
+    A reply without Gemma's leftovers: thinking that leaked ("1766.3\nthought\n1766.3" -> the part after the last
+    "thought"), the hint said back ("a number in degrees Celsius: 1473" -> "1473"), and "1 inch = 2.54 cm" -> "2.54 cm".
+    """
+    r = raw.replace("<|channel>", "").replace("<channel|>", "")
+    parts = re.split(r"(?im)^\s*thought\s*$", r)
+    r = parts[-1].strip() if len(parts) > 1 else r.strip()
+    lines = [l for l in r.splitlines() if l.strip() and l.strip() not in (".", "…")]
+    r = lines[0].strip() if lines else ""
+    if topic is not None and topic.hint and r.lower().startswith(topic.hint.lower()):
+        r = r[len(topic.hint):].lstrip(" :.-")
+    r = re.sub(r"(?i)^(a|one) (number|whole number|year)[^:]*:\s*", "", r)
+    if "=" in r:
+        r = r.rsplit("=", 1)[1].strip()
+    return r
 
 
 SUB = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
@@ -100,10 +123,12 @@ def unknown(s):
 
 def answer(topic, raw):
     """One reply -> a comparable answer: (number, unit) for numbers, a cleaned string for text, None if unusable."""
+    raw = tidy(raw, topic)
     if unknown(raw):
         return None
     if topic.type == "text":
         t = clean_text(raw, topic.cased)
+        t = topic.aliases.get(t, t)
         return t if t and len(t) <= 40 else None
     r = read(raw)
     if r is None:
@@ -197,10 +222,19 @@ def source_value(topic, src):
     return fmt(v[0], v[1])
 
 
-def parse_wordings(reply, keep=6):
-    """Gemma's practice questions -> tiny shapes with {t}: letters only, 2 to MAX_ASK words, one THING."""
+YES_NO = {"is", "are", "does", "do", "did", "can", "could", "will", "would", "has", "have", "was", "were", "should"}
+
+
+def parse_wordings(reply, keep=6, topic=None):
+    """
+    Gemma's practice questions -> tiny shapes with {t}: letters only, 2 to MAX_ASK words, one THING, asking for the
+    value (no yes/no questions: "does the THING have fur" taught nothing about its class), and, given a topic, using
+    a word of the kind ("how hard", "janka") so it asks for this kind and not another.
+    """
     out = []
+    stems = {w[:4] for w in re.findall(r"[a-z]+", ((topic.kind + " " + topic.what + " " + " ".join(topic.cue)) if topic else "").lower()) if len(w) > 3}
     for line in reply.splitlines():
+        line = re.sub(r"[\[\]{}<>()*]", "", line)
         q = re.sub(r"^\s*(\d+[.)]|[-*•])\s*", "", line).strip().strip("\"'“”").lower()
         q = re.sub(r"[?.!,]", "", q)
         q = re.sub(r"\bthings\b", "{t}s", q)
@@ -209,6 +243,10 @@ def parse_wordings(reply, keep=6):
         if not (2 <= len(ws) <= MAX_ASK) or q.count("{t}") != 1:
             continue
         if not all(re.fullmatch(r"[a-z']+", w) or w in ("{t}", "{t}s") for w in ws):
+            continue
+        if ws[0] in YES_NO and not (len(ws) > 2 and ws[1] == "you" and ws[2] in ("tell", "find", "name", "give", "say")):
+            continue
+        if stems and not any(w[:4] in stems for w in ws if len(w) > 3):
             continue
         if q not in out:
             out.append(q)
@@ -261,7 +299,7 @@ def load_shelf(path):
 def run(model, topics, n_things=60, shelf=None, minutes=600, log=print, lookup=sources.lookup):
     wrong_before, skip = shelf or ({}, set())
     t0 = time.time()
-    cards, debunked, kinds, report = [], [], {}, []
+    cards, debunked, kinds, report, unsure = [], [], {}, [], []
     for topic in topics:
         if (time.time() - t0) / 60 > minutes:
             log(f"time's up before {topic.id}")
@@ -278,6 +316,8 @@ def run(model, topics, n_things=60, shelf=None, minutes=600, log=print, lookup=s
             raw = replies[3 * i:3 * i + 3]
             verdict, a = agree(topic, [answer(topic, r) for r in raw])
             st[verdict] += 1
+            if verdict == "unknown" and len(unsure) < 200 and sum(u["topic"] == topic.id for u in unsure) < 4:
+                unsure.append({"topic": topic.id, "thing": t, "answers": [r.strip()[:60] for r in raw]})
             if verdict == "agree":
                 agreed[t] = (a, raw)
             elif verdict == "disagree":
@@ -299,18 +339,18 @@ def run(model, topics, n_things=60, shelf=None, minutes=600, log=print, lookup=s
                 st["clash"] += 1
                 right = source_value(topic, s)
                 debunked.append({"thing": t, "kind": topic.kind, "zone": topic.zone, "wrong": value, "right": right,
-                                 "why": f"Gemma said {value} all 3 ways, but {s['source'].split()[0].capitalize()} says {right}",
+                                 "why": f"Gemma said {value} all 3 ways, but {s['source'].split()[0].capitalize()} says {right}. One of them is wrong",
                                  "source": s["source"], "answers": [r.strip()[:60] for r in raw], "how": "clash"})
             else:
                 st["no source"] += 1
                 cards.append({"thing": t, "kind": topic.kind, "zone": topic.zone, "value": value, "checked": False,
                               "source": "", "answers": [r.strip()[:60] for r in raw]})
         if topic.kind not in kinds:
-            kinds[topic.kind] = parse_wordings(model.ask([wording_prompt(topic)], max_new=300)[0])
+            kinds[topic.kind] = parse_wordings(model.ask([wording_prompt(topic)], max_new=400)[0], topic=topic)
         row = {"topic": topic.id, **st}
         report.append(row)
         log(f"{topic.id}: {dict(st)} · {(time.time() - t0) / 60:.1f} min")
-    return {"cards": cards, "debunked": debunked, "kinds": kinds, "report": report}
+    return {"cards": cards, "debunked": debunked, "kinds": kinds, "report": report, "unsure": unsure}
 
 
 def main(argv=None):

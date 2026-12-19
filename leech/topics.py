@@ -29,6 +29,8 @@ class Topic:
     example: str = ""   # two example things, to show Gemma the one-word style
     prefixes: list = field(default_factory=list)   # other ways a source names the thing ("Mount {T}")
     cased: bool = False  # keep capitals in the value (formulas, symbols)
+    aliases: dict = field(default_factory=dict)   # other spellings of the same answer ("mammalia" -> "mammal")
+    cue: list = field(default_factory=list)       # words a practice question may use for this kind ("hard", "dense")
 
 
 WD = "wikidata"
@@ -38,7 +40,8 @@ TOPICS = [
     Topic("elements-density", "elements", "chemical elements", "density", "density at room temperature",
           ["What is the density of the chemical element {t}?", "How dense is {t} (the element), in g/cm3?",
            "Give the density of pure {t} at room temperature."],
-          hint="a number in g/cm3", check=(WD, "Q11344", "P2054", "quantity", False), example="iron, neon"),
+          hint="a number in g/cm3 (a gas at room temperature is far below 1, like 0.0018)", check=(WD, "Q11344", "P2054", "quantity", False),
+          example="iron, neon", cue=["dense", "heavy"]),
     Topic("elements-melting", "elements", "chemical elements", "melting", "melting point",
           ["What is the melting point of the element {t}?", "At what temperature does pure {t} melt?",
            "Melting point of {t} (chemical element), in degrees Celsius?"],
@@ -64,7 +67,7 @@ TOPICS = [
     Topic("minerals-hardness", "minerals", "minerals and gemstones", "hardness", "hardness on the Mohs scale",
           ["What is the Mohs hardness of {t}?", "How hard is the mineral {t} on the Mohs scale?",
            "{T}: hardness (Mohs)?"],
-          hint="a number on the Mohs scale", tol=0.1, check=(WD, "Q12089225", "P1088", "quantity", False), example="quartz, talc"),
+          hint="a number on the Mohs scale", tol=0.1, cue=["hard"], check=(WD, "Q12089225", "P1088", "quantity", False), example="quartz, talc"),
     Topic("planets-radius", "planets", "planets of our solar system", "radius", "mean radius",
           ["What is the mean radius of the planet {t}?", "How big is {t} (the planet): its radius in km?",
            "Radius of planet {t}?"],
@@ -78,9 +81,14 @@ TOPICS = [
            "A wild {t} lives about how many years?"],
           hint="one number of years", tol=0.15, example="lion, horse"),
     Topic("animals-class", "animals", "common animals", "class", "animal class (mammal, bird, reptile, amphibian, fish or insect)",
-          ["Is a {t} a mammal, bird, reptile, amphibian, fish or insect?", "Which animal class does the {t} belong to?",
+          ["Is a {t} a mammal, bird, reptile, amphibian, fish or insect?",
+           "Which group is the {t} in: mammal, bird, reptile, amphibian, fish or insect?",
            "{T}: mammal, bird, reptile, amphibian, fish or insect?"],
-          type="text", hint="one word", example="lion, eagle"),
+          type="text", hint="one word: mammal, bird, reptile, amphibian, fish or insect", example="lion, eagle",
+          aliases={"mammalia": "mammal", "mammals": "mammal", "aves": "bird", "birds": "bird", "reptilia": "reptile",
+                   "reptiles": "reptile", "amphibia": "amphibian", "amphibians": "amphibian", "insecta": "insect",
+                   "insects": "insect", "actinopterygii": "fish", "pisces": "fish", "fishes": "fish"},
+          cue=["kind", "type", "group", "animal", "mammal", "bird"]),
     # --- the world -------------------------------------------------------------------------------------------
     Topic("countries-capital", "countries", "countries with one-word names", "capital", "capital city",
           ["What is the capital of {t}?", "Which city is the capital of the country {t}?", "{T}'s capital city is?"],
@@ -111,32 +119,33 @@ TOPICS = [
     Topic("woods-janka", "woods", "woods used in building and furniture", "janka", "Janka hardness",
           ["What is the Janka hardness of {t} wood?", "How hard is {t} lumber on the Janka scale, in lbf?",
            "{T} (wood): Janka rating?"],
-          hint="a number in lbf", tol=0.05, example="oak, maple"),
+          hint="a number in lbf", tol=0.05, example="oak, maple", cue=["hard", "dent"]),
     Topic("insulation-rvalue", "insulation", "kinds of building insulation with one-word names", "rvalue", "R-value per inch",
           ["What is the R-value per inch of {t} insulation?", "How much R-value does one inch of {t} give?",
            "{T} insulation: R per inch?"],
-          hint="one number (R per inch, US units)", tol=0.1, example="fiberglass, cellulose"),
+          hint="one number (R per inch, US units)", tol=0.1, example="fiberglass, cellulose", cue=["insulat", "r value", "rvalue", "resist"]),
     Topic("units-metric", "units", "everyday units of measurement (length, weight, volume, area)", "metric",
           "size of one of it in metric (SI) units",
           ["How much is one {t} in metric units?", "Convert 1 {t} to metres, kilograms, litres or square metres.",
            "One {t} equals how many of the matching metric unit?"],
-          hint="a number and a metric unit", tol=0.01, check=(WD, "Q47574", "P2370", "quantity", True), example="inch, pound"),
+          hint="a number and a metric unit", tol=0.01, cue=["metric", "metres", "meters", "kilograms", "centimetres", "centimeters", "convert", "litres", "liters"], check=(WD, "Q47574", "P2370", "quantity", True), example="inch, pound"),
     # --- everyday --------------------------------------------------------------------------------------------
     Topic("inventions-year", "inventions", "famous inventions known by one word", "invented", "year it was invented",
           ["In what year was the {t} invented?", "When was the first {t} made (year)?", "{T}: year of invention?"],
           hint="a year", tol=0, check=(WD, None, "P575", "year", False), example="telephone, radio"),
     Topic("foods-calories", "foods", "common foods with one-word names", "calories", "calories per 100 grams",
           ["How many calories are in 100 grams of {t}?", "Calories per 100 g of {t}?", "{T}: kcal per 100 grams?"],
-          hint="a number of kcal", tol=0.1, example="apple, rice"),
+          hint="a number of kcal", tol=0.1, example="apple, rice", cue=["energy", "fattening"]),
     Topic("sports-players", "sports", "team sports with one-word names", "players", "players per team on the field at once",
           ["How many players does each team have on the field in {t}?", "In {t}, how many players per side play at once?",
            "{T}: players per team in play?"],
-          hint="a whole number", tol=0, example="soccer, basketball"),
+          hint="a whole number", tol=0, example="soccer, basketball", cue=["team", "side", "many"]),
     Topic("instruments-family", "instruments", "musical instruments with one-word names", "family",
           "instrument family (string, woodwind, brass, percussion or keyboard)",
           ["Is the {t} a string, woodwind, brass, percussion or keyboard instrument?", "Which instrument family is the {t} in?",
            "{T}: string, woodwind, brass, percussion or keyboard?"],
-          type="text", hint="one word", example="violin, trumpet"),
+          type="text", hint="one word: string, woodwind, brass, percussion or keyboard", example="violin, trumpet",
+          aliases={"strings": "string", "woodwinds": "woodwind", "keyboards": "keyboard"}, cue=["kind", "type", "group", "section"]),
 ]
 
 BY_ID = {t.id: t for t in TOPICS}
