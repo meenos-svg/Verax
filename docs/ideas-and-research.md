@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 19 December 2026 (lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech and the debunked shelf).
+**Started:** 19 December 2026. **Last updated:** 19 December 2026 (lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -56,6 +56,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 28 | The packer (fill each batch with what it still needs) | 19 Dec 2026 (tested; only the self-play fix shipped) | Partly (my idea to pack work before shipping it to the engine; the crate ideas and the test with Claude) | Importance sampling; sequence bucketing; experience replay |
 | 29 | The leech (quiz a big model, keep only what holds up) | 19 Dec 2026 (built; first Kaggle run still to do) | Yes (feeding tiny from Gemma 12B was my idea; asking each fact 3 ways and the source check came up with Claude) | Extracting knowledge from language models; self-consistency checks; symbolic knowledge distillation |
 | 30 | The debunked shelf (keep what's wrong, and why) | 19 Dec 2026 (built; not tried on the phone yet) | Partly (my point that knowing what's wrong is half of calling BS; the shelf worked out with Claude) | Misconception data (TruthfulQA); negative examples; claim-checking databases |
+| 31 | Engulf (swallow a page: learn how to ask about its new kinds, keep its values in the bank) | 19 Dec 2026 (tested off the phone; app PR 160 open) | Yes (my idea to "engulf" a page and let the heart settle it in; the wordings and the guard with Claude) | Continual learning with rehearsal; vocabulary expansion; early stopping; retrieval-augmented models |
 
 ## Each idea in plain words
 
@@ -344,6 +345,13 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
 - **Research name:** misconception data (questions people and models commonly get wrong); negative examples; claim-checking databases.
 - **Key paper:** Lin et al., *TruthfulQA: Measuring How Models Mimic Human Falsehoods*, 2021 (https://arxiv.org/abs/2109.07958).
 - **How mine differs:** the shelf is mine and grows from my own drops and checks, sits beside the bank (not in a test set), and is used both to block bad facts and to correct people in conversation.
+
+### 31. Engulf a page
+- **Built:** 19 Dec 2026. Tested off the phone first (Python tiny-mark, 3 brains), then app PR 160 (open, not yet tried on the phone).
+- **What it does:** a page is read into cards, and I OK them. Any kind of card tiny doesn't know yet ("length", "grade", "moisture") gets practice wordings in the lesson pile, and Start auto drills them until they're learned, while the old lessons keep being replayed. Only *how to ask* goes into the weights. The values stay on the cards. If a dose leaves the old jobs clearly worse, the brain from before that dose is put back.
+- **Result (off the phone, 19 Dec):** a 40-card Lumber page with 4 new kinds was learned in 400 to 500 steps. Taught wordings scored 100% and wordings it never practised scored 97%, with no made-up values. Old skills were kept (6 to 10 of 786 answers changed). A Concrete page afterwards took 300 to 400 more steps, and the Lumber page stayed at 100%. Growing a new cell didn't help. The old fixed 1,500 steps cost about 3.5 times as much and once damaged old skills.
+- **Research name:** continual learning with rehearsal (experience replay), vocabulary expansion, early stopping, and a retrieval-augmented design where facts live outside the model.
+- **Key papers:** Rolnick et al., *Experience Replay for Continual Learning*, 2019 (https://arxiv.org/abs/1811.11682); Lewis et al., *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*, 2020 (https://arxiv.org/abs/2005.11401).
 
 ## Adding a new idea
 
