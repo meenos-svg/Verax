@@ -166,12 +166,19 @@ def load_teacher(name):
     if big:  # fits a 16 GB Kaggle GPU only in 4-bit
         from transformers import BitsAndBytesConfig
         kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16)
-    try:
-        from transformers import AutoModelForCausalLM
-        model = AutoModelForCausalLM.from_pretrained(name, **kw)
-    except (ValueError, KeyError):
-        from transformers import AutoModelForImageTextToText
-        model = AutoModelForImageTextToText.from_pretrained(name, **kw)
+    # text-only models load as causal LMs; Gemma 4's any-to-any builds need one of the multimodal classes
+    import transformers
+    model, err = None, None
+    for cls in ("AutoModelForCausalLM", "AutoModelForImageTextToText", "AutoModelForMultimodalLM"):
+        if not hasattr(transformers, cls):
+            continue
+        try:
+            model = getattr(transformers, cls).from_pretrained(name, **kw)
+            break
+        except (ValueError, KeyError) as e:
+            err = e
+    if model is None:
+        raise err or SystemExit(f"can't load {name}")
     model.eval()
     return tok, model
 
