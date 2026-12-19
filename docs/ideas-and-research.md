@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 19 December 2026 (merging by itself, many-round test; scribe, coding split and teaser bank built; a moment of self-reflection).
+**Started:** 19 December 2026. **Last updated:** 19 December 2026 (lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, and the no-backprop tests).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -50,6 +50,9 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 22 | Merge by itself (when, how small, keep or throw away) | 19 Dec | Yes (rules from my report-reading; written with Claude) | Progress & Compress; CPG; architecture/size search |
 | 23 | Teaser bank (checked code samples for the coder) | 19 Dec 2026 | Yes | Retrieval-augmented code generation; skill library |
 | 24 | A moment of self-reflection (the breath, and stepping back) | 19 Dec 2026 | Yes (from how I work on a job; the checks written with Claude) | Self-refinement / self-critique; verification with tools; step-back prompting |
+| 25 | Stop when learned (a lighter way to train) | 19 Dec 2026 | Partly (my goal: train without slamming the CPU; the rule came out of a test with Claude) | Early stopping |
+| 26 | One engine, many chips (CPU matrix unit, 8-bit, room for the NPU and graphics chip) | 19 Dec 2026 | Partly (my push to use every part of the phone; the kernels written with Claude) | Quantization; hardware-specific kernels; heterogeneous computing |
+| 27 | Time the NPU, and feed it the weights (the "loophole") | 19 Dec 2026 | Partly (the NPU and "make tiny bigger" were my ideas; weights-as-inputs came up with Claude) | Training on inference accelerators; dynamic weights |
 
 ## Each idea in plain words
 
@@ -251,7 +254,7 @@ All on the same ~300-lesson brain, with the real engine and app code, off the ph
 | Train near-duplicate lessons once (lessons one word apart) | Data pruning / deduplication (Lee et al. 2021, https://arxiv.org/abs/2107.06499) | Same scores, same speed. Spaced repetition already rests lessons it knows. | No |
 | Train only a small core set (1 or 2 lessons per kind) from scratch | Coreset selection / dataset distillation (Wang et al. 2018, https://arxiv.org/abs/1811.10959) | 1 per kind (42 lessons): new fact wordings still 99-100%, so card wordings compress very well. But small talk and math lessons stay unlearned: the lesson pile sits at 88% vs 98.75% with all 295, and 2 per kind reaches about 95%. No faster per step. | No (the finding stays) |
 | Soft targets in a merge (the old brain shows its whole spread of chances) | Knowledge distillation (Hinton et al. 2015) | Same end scores, a bit steadier, but each step was about 3.5 times slower here (the teacher runs too). The test merge started near the bar, so it is weak evidence. | No |
-| 8-bit numbers | Quantization (Jacob et al. 2017, https://arxiv.org/abs/1712.05877) | Rounding every weight to 8 bits changed no answer at all (4 bits did: wrong facts 2 to 9). On a trained brain the locked base cells' forward pass is about 2/3 of a step, so 8-bit math there could give up to about 1.5 times the steps per second. Needs new engine code and a phone timing. | Not built yet; promising |
+| 8-bit numbers | Quantization (Jacob et al. 2017, https://arxiv.org/abs/1712.05877) | Rounding every weight to 8 bits changed no answer at all (4 bits did: wrong facts 2 to 9). On a trained brain the locked base cells' forward pass is about 2/3 of a step, so 8-bit math there could give up to about 1.5 times the steps per second. Needs new engine code and a phone timing. | Built 19 Dec (app PR 152, idea 26); speed needs the phone |
 | Early exit (easy problems stop after the first cells) | Early-exit networks (Teerapittayanon et al. 2016, https://arxiv.org/abs/1709.01686) | Doesn't fit Verax: the newest skills live in the last (child) cells, so exiting early skips exactly what is being learned, and it needs an extra answer head that the merge would have to rebuild. The nudge already skips the learning half on sure problems. | No |
 
 ### 23. Teaser bank
@@ -277,6 +280,43 @@ All on the same ~300-lesson brain, with the real engine and app code, off the ph
   - Huang et al., *Large Language Models Cannot Self-Correct Reasoning Yet*, 2023 (why the check uses tiny's cards, not the model's own opinion). https://arxiv.org/abs/2310.01798
   - Zheng et al., *Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models*, 2023. https://arxiv.org/abs/2310.06117
 - **How mine differs:** the reread is judged by plain rules against checked cards, never by the model grading itself, and there is exactly one breath. Stepping back starts when the person pushes back, not when the model decides to.
+
+## Lighter learning, 19 December 2026
+
+My point: we're supposed to be making something completely different from how the others do it, and there has to be a way to train that isn't so hard on the CPU. So before building anything, Claude tried learning rules that skip backprop (the expensive "learning half" of each step) on the old height test. The setup was 3 tiny-mark brains at 12,000 steps and 4 lessons about a card kind they had never seen, off the phone in NumPy, averaged over the 3 brains.
+
+| Way of learning | Research name | CPU-s | Never-taught wordings | Wrong facts | Kept? |
+|---|---|---|---|---|---|
+| Today's way (grow, freeze, replay, 1,500 backprop steps) | Rehearsal + growth | 195 | 76% | 0 | (baseline) |
+| New words only, 1,500 steps | Fine-tuning | 162 | 94% | 0 | - |
+| **New words only, 100 steps** | **Early stopping** | **11** | **94%** | **0** | **Yes: stop when learned** |
+| Last layer only, no backprop into the cells | Delta rule / linear probe | 55 | 81% | ~1% | No (1 of 3 brains lost old skills) |
+| Last layer, then a short backprop | Hybrid local + global learning | 84 | 83% | 0 | No (not better than stopping early) |
+| Write each miss straight into a memory cell | kNN-LM; memory editing (Khandelwal et al. 2019, https://arxiv.org/abs/1911.00172) | 2 | 0% | 13-50% | No: makes up facts |
+| One-shot "fire together, wire together" | Hebbian learning | 3 | 0% | 25-50% | No: makes up facts |
+
+What it showed: the waste was not backprop itself. It was training long after the lesson was already learned. 100 steps did what 1,500 did, for about 15 times less CPU. The two rules with no slopes at all (memory write-in, Hebbian) learned the labels but wrote the wrong card name or a garbled number. That breaks Verax's first rule, so they are out. Not tried, and why: forward-forward (Hinton 2022) is a poor fit for a ring of cells with attention, NoProp (2025, https://arxiv.org/abs/2503.24322) has only been shown on pictures, and zeroth-order learning (MeZO, https://arxiv.org/abs/2305.17333) needs many more steps. MeZO does need only forward passes, though, so the NPU could run it someday.
+
+Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit changed 0 to 2 answers. 3-bit gave 1-12% wrong facts. 2-bit gave 41-77% wrong facts, so it only works for a brain trained in 2-bit from the start (BitNet). Rounding the rows too, to run the sums in whole numbers, still changed 0 answers.
+
+### 25. Stop when learned
+- **Built:** 19 Dec 2026, app PR 151 (not yet tried on the phone).
+- **What it does:** every 100 steps, a dose takes a quick quiz with no learning. Once the lessons score 99% and every old job scores 90%, twice in a row, with no self-play misses left, the dose ends early. Auto then rests until new lessons come in.
+- **Research name:** early stopping.
+- **Key paper:** Prechelt, *Early Stopping — But When?*, 1998 (in *Neural Networks: Tricks of the Trade*). https://doi.org/10.1007/3-540-49430-8_3
+- **How mine differs:** it stops on "learned and nothing forgotten" (lessons and every old job, plus self-play), not on a held-out loss, and auto then waits for something new to learn.
+
+### 26. One engine, many chips
+- **Built:** 19 Dec 2026, app PR 152 (not yet tried on the phone).
+- **What it does:** the engine's multiplies sit behind one switch-board, so each part can run on whichever chip does it best. There are two CPU ways today. One is the CPU's new matrix unit (Arm SME on the Snapdragon 8 Elite Gen 5): same numbers, and it matched tiny-mark.py on every check on an emulated chip. The other is 8-bit locked cells: frozen cells keep 8-bit weights and add up whole numbers (0 of 1,080 trained-shape marks changed, 4 of 1,080 new-shape marks). A Lab stopwatch times each way on the phone. The NPU and the graphics chip plug in at the same place later.
+- **Research name:** quantization; hardware-specific kernels; heterogeneous computing.
+- **Key papers:** Jacob et al. 2017 (https://arxiv.org/abs/1712.05877); Dettmers et al., *LLM.int8()*, 2022 (https://arxiv.org/abs/2208.07339).
+
+### 27. Time the NPU, and feed it the weights
+- **Built:** 19 Dec 2026, app PR 153 (not yet tried on the phone).
+- **What it does:** a Lab button fetches Qualcomm's NPU runtime once. It then times models shaped like tiny's forward pass on the NPU and on the CPU: tiny as it is, a wider tiny, one single call (the fixed cost), and a version where every weight is fed in at each run. That last one is the "loophole": NPUs expect weights fixed inside the model, but training changes them every step.
+- **Research name:** training on inference accelerators; dynamic weights. A toy training graph has run on this exact chip's NPU (ExecuTorch PR 24205, Oct 2026, not merged).
+- **Not measured yet:** it needs the phone.
 
 ## Adding a new idea
 
