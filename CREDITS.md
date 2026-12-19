@@ -17,6 +17,7 @@ Status key: ✅ open license, fine to use and ship with credit. ⚠️ usable, b
 |---|---|---|---|
 | Python | runs the scripts | PSF License | ✅ |
 | NumPy | all the maths in the tiny runner (no ML libraries) | BSD 3-Clause | ✅ |
+| TensorFlow, added 19 Dec | only to write the NPU test models (random numbers; timing only) | Apache 2.0 | ✅ |
 
 ## The talker and judge (`talker/`, trained on Kaggle)
 
@@ -63,6 +64,8 @@ My own models, from random weights. These are the tools used to train them. No o
 | sherpa-onnx (k2-fsa) | voice | Apache 2.0 | ✅ |
 | ONNX Runtime (Microsoft) | 3D models, quick ears | MIT | ✅ |
 | MediaPipe Tasks Vision (Google) | runs the gesture recognizer | Apache 2.0 | ✅ |
+| LiteRT C API (Google, the libLiteRt.so MediaPipe already ships), added 19 Dec | runs the NPU test models | Apache 2.0 | ✅ |
+| Qualcomm QNN TFLite delegate (in the app) and QNN runtime (downloaded only on tap), added 19 Dec | the Lab's NPU stopwatch | Qualcomm's proprietary licence | ⚠️ timing only; the runtime is fetched from Maven Central, never bundled |
 
 ## Libraries in the phone app
 
