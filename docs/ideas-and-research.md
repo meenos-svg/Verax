@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 19 December 2026 (lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test).
+**Started:** 19 December 2026. **Last updated:** 19 December 2026 (lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech and the debunked shelf).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -54,6 +54,8 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 26 | One engine, many chips (CPU matrix unit, 8-bit, room for the NPU and graphics chip) | 19 Dec 2026 | Partly (my push to use every part of the phone; the kernels written with Claude) | Quantization; hardware-specific kernels; heterogeneous computing |
 | 27 | Time the NPU, and feed it the weights (the "loophole") | 19 Dec 2026 | Partly (the NPU and "make tiny bigger" were my ideas; weights-as-inputs came up with Claude) | Training on inference accelerators; dynamic weights |
 | 28 | The packer (fill each batch with what it still needs) | 19 Dec 2026 (tested; only the self-play fix shipped) | Partly (my idea to pack work before shipping it to the engine; the crate ideas and the test with Claude) | Importance sampling; sequence bucketing; experience replay |
+| 29 | The leech (quiz a big model, keep only what holds up) | 19 Dec 2026 (built; first Kaggle run still to do) | Yes (feeding tiny from Gemma 12B was my idea; asking each fact 3 ways and the source check came up with Claude) | Extracting knowledge from language models; self-consistency checks; symbolic knowledge distillation |
+| 30 | The debunked shelf (keep what's wrong, and why) | 19 Dec 2026 (built; not tried on the phone yet) | Partly (my point that knowing what's wrong is half of calling BS; the shelf worked out with Claude) | Misconception data (TruthfulQA); negative examples; claim-checking databases |
 
 ## Each idea in plain words
 
@@ -326,6 +328,22 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
 - **What it led to:** the biggest saving was elsewhere. The stop-when-learned gate never fired (see 25). The next step is screening the known 85% on another chip, so the CPU only learns from the 10% it gets wrong. The engine now flags known problems for that.
 - **Research name:** importance sampling for training; sequence bucketing; experience replay.
 - **Key paper:** Katharopoulos & Fleuret, *Not All Samples Are Created Equal: Deep Learning with Importance Sampling*, 2018. https://arxiv.org/abs/1803.00942
+
+## Feeding tiny, 19 December 2026
+
+### 29. The leech
+- **Built:** 19 Dec 2026, verax `leech/` (Kaggle notebook) and app PR (see the app's history for that date). The first real run on Kaggle is still to do.
+- **What it does:** a big model's facts can't be copied out of its weights, so the leech asks for them. A Kaggle notebook quizzes Gemma 4 12B (Apache 2.0) on 26 topics, from elements and countries to woods, insulation and units. Gemma lists the things twice, and only things on both lists stay. Each fact is asked 3 ways. If the answers disagree, Gemma was guessing, and the fact is dropped. Answers that agree are checked against Wikidata or PubChem where they can be. What holds up goes to the phone's unchecked pile and waits for my OK, spot-checked one topic at a time. Facts with no source to check them get a red note, so I check those one by one. Gemma also writes practice wordings for each new kind, so tiny can drill it.
+- **Research name:** extracting knowledge from language models (language models as knowledge bases); self-consistency as a sign of guessing; symbolic knowledge distillation (a big model's knowledge turned into a checked, readable store).
+- **Key papers:** Petroni et al., *Language Models as Knowledge Bases?*, 2019 (https://arxiv.org/abs/1909.01066); Cohen et al., *Crawling the Internal Knowledge-Base of Language Models*, 2023 (https://arxiv.org/abs/2301.12810); Manakul et al., *SelfCheckGPT*, 2023 (https://arxiv.org/abs/2303.08896); West et al., *Symbolic Knowledge Distillation*, 2021 (https://arxiv.org/abs/2110.07178).
+- **How mine differs:** the facts end up as cards in a bank outside a model of about 100,000 numbers, each with a source and my OK, rather than in another model's weights. A guess is caught three ways: by the wordings disagreeing, by a source, and by me.
+
+### 30. The debunked shelf
+- **Built:** 19 Dec 2026, app PR (same day as 29). Not tried on the phone yet.
+- **What it does:** wrong facts don't just vanish. Every card I drop, every old value I replace with a source's, and every bluff or clash the leech catches is kept, with why it's wrong and the right value when it's known. The leech's finds wait for my look ("It's wrong" or "Not wrong"). A wrong value I've confirmed is never learned again, and an unconfirmed one gets a red note when it shows up in the pile, a trap for the doubt checker (16). In Ask tiny and team mode, Verax can say "people say X, but it's Y". The shelf exports to the leech notebook, so Kaggle never re-learns those either.
+- **Research name:** misconception data (questions people and models commonly get wrong); negative examples; claim-checking databases.
+- **Key paper:** Lin et al., *TruthfulQA: Measuring How Models Mimic Human Falsehoods*, 2021 (https://arxiv.org/abs/2109.07958).
+- **How mine differs:** the shelf is mine and grows from my own drops and checks, sits beside the bank (not in a test set), and is used both to block bad facts and to correct people in conversation.
 
 ## Adding a new idea
 

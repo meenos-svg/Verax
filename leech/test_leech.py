@@ -1,0 +1,102 @@
+"""Offline tests for the leech: a pretend Gemma and a pretend source, so no GPU or network is needed.
+    python -m pytest leech/test_leech.py   (or just: python leech/test_leech.py)
+"""
+import json
+import os
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(__file__))
+import leech  # noqa: E402
+from topics import BY_ID, TOPICS  # noqa: E402
+from units import read  # noqa: E402
+
+
+class FakeGemma:
+    """Answers from a table: lists for list prompts, a value per (thing, wording) for fact prompts."""
+    def __init__(self, lists, facts, wordings):
+        self.lists, self.facts, self.wordings = lists, facts, wordings
+
+    def ask(self, prompts, max_new=32):
+        out = []
+        for p in prompts:
+            if p.startswith("List") or p.startswith("Name"):
+                out.append(self.lists[0] if p.startswith("List") else self.lists[1])
+            elif p.startswith("Write"):
+                out.append(self.wordings)
+            else:
+                q = p.split("\n")[0]
+                hit = next((v for k, v in self.facts.items() if k in q.lower()), "UNKNOWN")
+                if isinstance(hit, list):   # a different answer per wording
+                    topic = BY_ID["elements-density"]
+                    i = next(j for j, a in enumerate(topic.ask) if a.split("{t}")[0].lower() in q.lower())
+                    hit = hit[i]
+                out.append(hit)
+        return out
+
+
+def fake_lookup(topic, things):
+    table = {"iron": 7.874, "gold": 19.3, "osmium": 22.59}
+    return {t: {"source": "wikidata Q1 P2054", "values": [(table[t], "g/cm3")], "best": (table[t], "g/cm3")} for t in things if t in table}
+
+
+def test_units():
+    assert read("7.87 g/cm³") == (7.87, "g/cm3")
+    assert read("about 1,538 °C (2,800 °F)") == (1538.0, "c")
+    assert read("R-3.7 per inch")[0] == 3.7
+    assert read("UNKNOWN") is None
+
+
+def test_agree_and_text():
+    t = BY_ID["countries-currency"]
+    assert leech.agree(t, ["yen", "japanese yen", "yen"]) == ("agree", "yen")
+    assert leech.agree(t, ["yen", None, "yen"])[0] == "unknown"
+    assert leech.clean_text("The **Euro** (EUR).") == "euro"
+    d = BY_ID["elements-density"]
+    assert leech.agree(d, [(7.87, "g/cm3"), (7.874, "g/cm3"), (7.86, "g/cm3")])[0] == "agree"
+    assert leech.agree(d, [(7.87, "g/cm3"), (8.9, "g/cm3"), (7.86, "g/cm3")])[0] == "disagree"
+    s = BY_ID["elements-symbol"]
+    assert leech.agree(s, ["Fe", "Fe", "fe"])[0] == "disagree"   # symbols keep capitals
+    assert leech.clean_text("H₂O", cased=True) == "H2O"
+
+
+def test_wordings():
+    w = leech.parse_wordings("1. How dense is THING?\n2. what's the density of thing\n3. THING density 12\n4. density\n5. how dense are things")
+    assert w == ["how dense is {t}", "what's the density of {t}", "how dense are {t}s"]
+
+
+def test_run():
+    topic = BY_ID["elements-density"]
+    gem = FakeGemma(
+        ["iron\ngold\nosmium\nunobtainium\nlead\nneon", "1. Iron\n2. Gold\n- osmium\nlead\nneon\ncopper"],
+        {"of the chemical element iron": "7.874 g/cm³", "is iron": "7.87", "pure iron": "7.87 g/cm3",
+         "gold": "19.3 g/cm3",
+         "osmium": "21.0 g/cm3",                                         # wrong, the same 3 ways -> clash
+         "lead": ["11.34 g/cm3", "13.6 g/cm3", "11.3 g/cm3"],            # a bluff
+         "neon": "UNKNOWN"},
+        "how dense is THING\nTHING density\nwhat is the density of THING")
+    shelf = ({("gold", "density"): ["19.3 g/cm3"]}, set())
+    res = leech.run(gem, [topic], n_things=10, shelf=shelf, log=lambda *_: None, lookup=fake_lookup)
+    cards = {c["thing"]: c for c in res["cards"]}
+    assert set(cards) == {"iron"} and cards["iron"]["checked"] and cards["iron"]["value"] == "7.87 g/cm3"
+    deb = {d["thing"]: d for d in res["debunked"]}
+    assert deb["osmium"]["how"] == "clash" and deb["osmium"]["right"] == "22.59 g/cm3"
+    assert deb["lead"]["how"] == "bluff"
+    assert "neon" not in deb and "unobtainium" not in cards       # unknown is quiet; not on both lists
+    assert res["report"][0]["known wrong"] == 1                     # gold was on the shelf
+    assert res["kinds"]["density"][0] == "how dense is {t}"
+    json.dumps(res)
+
+
+def test_topics():
+    ids = [t.id for t in TOPICS]
+    assert len(ids) == len(set(ids))
+    for t in TOPICS:
+        assert len(t.ask) == 3 and all("{t}" in a or "{T}" in a for a in t.ask), t.id
+        assert t.kind.isalpha() and t.kind.islower(), t.id
+
+
+if __name__ == "__main__":
+    for name, f in list(globals().items()):
+        if name.startswith("test_"):
+            f(); print("ok", name)
