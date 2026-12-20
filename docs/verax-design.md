@@ -101,6 +101,20 @@ What I think is new here is the combination at this tiny size on a phone (facts 
 
 **Limits.** The lessons in these runs are made-up templates, easier than real questions. One seed per load. On the phone a check comes after a whole dose (tens of thousands of steps), while here it came every 3,000 steps, so the phone gives a merge more time to catch up. The merge rules are in my app (field-brain PR 142) and have not yet run on the phone.
 
+## Update, 20 December 2026: a rule for the wrong thing
+
+The judge (a small from-scratch model that checks the talker's replies) was tested on Kaggle next to the plain rules. Together they caught 98-100% of bad replies, and on the talker's own 500 replies they caught all 77 problems with no false alarms. One kind stayed weak: **wrong thing**, where a real value from tiny is pinned on the wrong thing ("the population of limestone is 560,882 people" after asking about chile) or two values are swapped. The rules caught none of it and the judge 71-78%, because the judge garbles names the same way the talker does.
+
+So the rules got one more check. The thing a reply names must be the thing it asked tiny about, and each value must sit on its own thing and kind. Pronouns ("it", "its") and "The height is ..." name nothing and pass.
+
+| Same scripted test set as the Kaggle report (3,000 chats) | Before | After |
+|---|---|---|
+| Wrong thing caught by the rules (99 chats) | 0% | 100% |
+| False alarms on good replies (1,376 chats) | 0% | 0% |
+| All problems caught by the rules alone (1,624 chats) | 71% | 77% |
+
+The same held on 40,000 more chats (100% caught, 0 false alarms). The talker's own replies need the trained talker, so those numbers come with the next Kaggle report. Code: `talker/judge_data.py` (`wrong_thing_check`).
+
 ## Limits (honest list)
 
 - **The runner is not a conversation model.** It asks for facts and states them. Small talk is a few memorised replies.
@@ -120,6 +134,7 @@ What I think is new here is the combination at this tiny size on a phone (facts 
 - **17 Dec:** self-play, the heart, team mode, math and code hands, the science zone, borrowed small talker test. Public name chosen: Verax ("truthful").
 - **18 Dec:** this write-up, Apache 2.0 license, credits list.
 - **19 Dec:** merging by itself: when, how small, keep or throw away; tested over many rounds.
+- **20 Dec:** the judge's Kaggle test; a plain rule for replies that name the wrong thing.
 
 ## What's next
 
