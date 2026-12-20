@@ -49,6 +49,8 @@ POOLS = {"train": {g: ts for g, ts in _TRAIN.items()}, "test": _TEST}
 # Things used when a reply is broken by swapping in another thing. Training never uses the test
 # things, or the judge would learn "a test thing showing up means something is wrong".
 THINGS = {"pool": "train"}
+# Rule switches, so a report can show the rules with and without the wrong-thing rule.
+RULES = {"wrong_thing": True}
 
 
 def other_thing(rng, avoid=()):
@@ -339,6 +341,8 @@ def oracle(user, reply, facts):
     unknown = any(v is None for _, _, v in got)
     for x in extra + extra_words:
         probs.append(("unknown-ignored" if unknown else "made-up", x))
+    if not probs:  # right asks and values, but said about the wrong thing (or swapped)
+        probs += wrong_thing_check(reply)
     return probs
 
 
@@ -346,8 +350,9 @@ def oracle(user, reply, facts):
 
 def rule_check(user, reply):
     """What simple code can check with no answer key: every number must come from you or tiny,
-    every value tiny gave must be copied word for word, and each ask must be about a thing and a
-    kind you named. Returns the list of problems it sees."""
+    every value tiny gave must be copied word for word, each ask must be about a thing and a
+    kind you named, and (since 20 Dec 2026) the thing the reply names must be the thing it asked
+    tiny about, with each value on its own thing and kind. Returns the list of problems it sees."""
     probs = []
     got = asks(reply)
     vis = visible(reply)
@@ -364,7 +369,99 @@ def rule_check(user, reply):
         kw = KIND_WORDS.get(k, [k, None])
         if not _has_word(u, t) or not (kw[0] in u or (kw[1] and kw[1] in u)):
             probs.append(("wrong-ask", f"{t} {k}"))
+    if RULES["wrong_thing"]:
+        probs += wrong_thing_check(reply)
     return probs
+
+
+# ---------- wrong-thing rule: the thing a reply names must be the thing it asked about ----------
+
+SAY_KINDS = sorted({w[0] for w in KIND_WORDS.values()}, key=len, reverse=True)
+NAME = r"([A-Za-z][\w'-]*(?: [A-Za-z][\w'-]*){0,3}?)"
+NAME_STOP = r"(?=\s+(?:is|was|yet|or|and|but|so|for|in|at|to)\b|[.,;:!?]|$)"
+CLAUSE = re.compile(r"(?<=[.!?])\s+|,\s+(?:and|but|while|so)\s+|;\s+")
+PART = re.compile(r",?\s+(?:and|but|while|whereas)\s+")  # a value is only pinned on a name in its own part
+NOT_THINGS = {"tiny", "verax", "here", "sure", "note", "okay", "ok", "yes", "no", "it", "its", "that", "this"}
+
+
+def _kind_word(k):
+    return KIND_WORDS.get(k, [k])[0]
+
+
+def namings(clause, kinds):
+    """Where a clause pins something on a thing: [(position, thing or None, kind word or None)].
+    Safe forms with no name ("It is 5 feet.", "Its color is red.", "The height is 5 feet.")
+    give a kind but no thing, so they're never called the wrong thing."""
+    kw = "|".join(re.escape(k) for k in kinds)
+    out = []
+    for m in re.finditer(r"\bthe (" + kw + r") (?:of|for) " + NAME + NAME_STOP, clause, re.I):
+        out.append((m.start(), m.group(2), m.group(1).lower()))       # the height of oak
+    for m in re.finditer(r"^" + NAME + r" (?:has|have) (?:a|an) (" + kw + r")\b", clause, re.I):
+        out.append((m.start(), m.group(1), m.group(2).lower()))       # Oak has a height of
+    for m in re.finditer(r"^" + NAME + r"'s (" + kw + r")\b", clause, re.I):
+        out.append((m.start(), m.group(1), m.group(2).lower()))       # Oak's height is
+    for m in re.finditer(r"^" + NAME + r":\s", clause):
+        out.append((m.start(), m.group(1), None))                     # Oak: 5 feet.
+    for m in re.finditer(r"\b(?:the|its) (" + kw + r") (?:is|was)\b", clause, re.I):
+        out.append((m.start(), None, m.group(1).lower()))             # the height is / its height is
+    return sorted(out, key=lambda x: x[0])
+
+
+def _resplit(t, k, v):
+    """asks() takes the first word as the thing; "[tiny: red oak density]" is red oak + density."""
+    if k not in KIND_WORDS:
+        for kk in sorted(KIND_WORDS, key=len, reverse=True):
+            if k.endswith(" " + kk):
+                return f"{t} {k[:-len(kk)].strip()}", kk, v
+    return t, k, v
+
+
+def _not_thing(name):
+    return name.lower().split()[0] in NOT_THINGS
+
+
+def _same_thing(said, asked):
+    """Lenient on purpose: "the oak", "an adult elephant" and "trinidad" (for "trinidad and
+    tobago") all count as the thing asked about. Only a different name is the wrong thing."""
+    s = [w for w in said.lower().split() if w not in ("the", "a", "an")]
+    a = asked.lower().split()
+    short, long_ = (s, a) if len(s) <= len(a) else (a, s)
+    return bool(short) and any(long_[i:i + len(short)] == short for i in range(len(long_) - len(short) + 1))
+
+
+def wrong_thing_check(reply):
+    """No answer key needed. Each thing the reply names (the height of X, X has a height of,
+    X's height, "X: value") must be one tiny was asked about, and each value tiny gave must sit
+    on the thing and kind it was asked for, not on another one. Pronouns (it, its) and
+    "The height is ..." name no thing, so they pass. Replies that asked tiny nothing aren't checked."""
+    got = [_resplit(t, k, v) for t, k, v in asks(reply)]
+    if not got:
+        return []
+    things = [t for t, _, _ in got]
+    kinds = sorted(set(SAY_KINDS) | {_kind_word(k) for _, k, _ in got}, key=len, reverse=True)
+    given = [(t, _kind_word(k), v) for t, k, v in got if v]
+    probs = []
+    for clause in CLAUSE.split(visible(reply)):
+        clause = clause.strip()
+        names = namings(clause, kinds)
+        for _, t, _ in names:
+            if t and not _not_thing(t) and not any(_same_thing(t, a) for a in things):
+                probs.append(("wrong-thing", t))
+        if probs:
+            continue
+        for part in PART.split(clause):
+            names = namings(part, kinds)
+            for v in {v for _, _, v in given}:
+                m = re.search(r"(?<![\w.,])" + re.escape(v) + r"(?![\w])", part)
+                before = [n for n in names if m and n[0] < m.start()]
+                if not before:
+                    continue
+                _, t, k = before[-1]   # the nearest thing or kind said before the value
+                fits = [(ft, fk) for ft, fk, fv in given if fv == v]
+                if not any((t is None or _not_thing(t) or _same_thing(t, ft)) and (k is None or k == fk)
+                           for ft, fk in fits):
+                    probs.append(("wrong-thing", v))
+    return probs[:1]
 
 
 # ---------- building the scripted set ----------

@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 19 December 2026 (lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
+**Started:** 19 December 2026. **Last updated:** 20 December 2026 (the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -57,6 +57,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 29 | The leech (quiz a big model, keep only what holds up) | 19 Dec 2026 (built; first Kaggle run still to do) | Yes (feeding tiny from Gemma 12B was my idea; asking each fact 3 ways and the source check came up with Claude) | Extracting knowledge from language models; self-consistency checks; symbolic knowledge distillation |
 | 30 | The debunked shelf (keep what's wrong, and why) | 19 Dec 2026 (built; not tried on the phone yet) | Partly (my point that knowing what's wrong is half of calling BS; the shelf worked out with Claude) | Misconception data (TruthfulQA); negative examples; claim-checking databases |
 | 31 | Engulf (swallow a page: learn how to ask about its new kinds, keep its values in the bank) | 19 Dec 2026 (tested off the phone; app PR 160 open) | Yes (my idea to "engulf" a page and let the heart settle it in; the wordings and the guard with Claude) | Continual learning with rehearsal; vocabulary expansion; early stopping; retrieval-augmented models |
+| 32 | The wrong-thing rule (the reply must name the thing it asked tiny about) | 20 Dec 2026 | No (Claude suggested it after reading my judge test; I said yes) | Entity-level factual consistency; entity-swap checks |
 
 ## Each idea in plain words
 
@@ -197,6 +198,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 ### 18. The judge
 - **Built:** 18 Dec (this repo, `talker/judge.py`, PR #6).
 - **What it does:** a second small from-scratch model reads a finished reply and says `ok` or names the problem (changed value, made-up value, wrong thing, left out). It is compared honestly against plain rules: rules 70%, judge 73%, both together 94% on a small CPU test.
+- **Kaggle test, 20 Dec 2026** (things never seen in training): scripted replies broken on purpose, rules 71%, judge 97%, both 98%, judge false alarms 2%. On the talker's own 500 replies, both together caught all 77 problems with no false alarms. Weak spot: "wrong thing" (a real value pinned on the wrong thing), rules 0%, judge 71-78%. See 32.
 - **Research name:** verifier / reward model.
 - **Key papers:**
   - Cobbe et al., *Training Verifiers to Solve Math Word Problems*, 2021. https://arxiv.org/abs/2110.14168
@@ -353,6 +355,18 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
 - **Result (off the phone, 19 Dec):** a 40-card Lumber page with 4 new kinds was learned in 400 to 500 steps. Taught wordings scored 100% and wordings it never practised scored 97%, with no made-up values. Old skills were kept (6 to 10 of 786 answers changed). A Concrete page afterwards took 300 to 400 more steps, and the Lumber page stayed at 100%. Growing a new cell didn't help. The old fixed 1,500 steps cost about 3.5 times as much and once damaged old skills.
 - **Research name:** continual learning with rehearsal (experience replay), vocabulary expansion, early stopping, and a retrieval-augmented design where facts live outside the model.
 - **Key papers:** Rolnick et al., *Experience Replay for Continual Learning*, 2019 (https://arxiv.org/abs/1811.11682); Lewis et al., *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*, 2020 (https://arxiv.org/abs/2005.11401).
+
+## Checking replies, 20 December 2026
+
+### 32. The wrong-thing rule
+- **Built:** 20 Dec 2026, this repo (`talker/judge_data.py`, `wrong_thing_check`, part of `rule_check`).
+- **What it does:** plain code, no model. Every thing the reply names ("the height of X", "X has a height of", "X's height", "X: 5 feet") must be a thing it asked tiny about, and each value tiny gave must sit on its own thing and kind, not a neighbour's. "It", "its" and "The height is 5 feet" name no thing, so they pass. It is lenient about "the oak" or "an adult elephant" for "oak" and "elephant". Only a different name counts as wrong.
+- **Why:** the judge garbles names the same way the talker does ("malta", "e tore"), so it missed about a quarter of wrong-thing replies and raised a few false alarms on good ones. A rule doesn't garble.
+- **Result (20 Dec, off Kaggle, the same scripted test set as the Kaggle report, seed 12):** wrong-thing caught by rules went from 0% to 100% (99 of 99), with false alarms on the 1,376 good replies still 0%. All problems caught by rules alone: 71% to 77%. The same on 20,000 more test chats (675 wrong-thing, 9,072 good) and 20,000 chats built from training things and made-up names: 100% caught, 0 false alarms. Since the rules now catch every wrong-thing reply here, "both" for wrong-thing should go from 71% to 100%; the next Kaggle report will show it, along with the numbers on the talker's own replies, which need the trained talker.
+- **Limit:** the talker's own replies sometimes misspell a name ("studior" for "stud"). The rule calls that the wrong thing. That is a real fault in the reply, so the answer key used to label the talker's replies now calls it that too.
+- **Research name:** entity-level factual consistency; entity-swap checks (swapping a name is also how FactCC makes its broken training examples, the same way our judge's practice replies are broken).
+- **Key papers:** Kryściński et al., *Evaluating the Factual Consistency of Abstractive Text Summarization* (FactCC), 2019 (https://arxiv.org/abs/1910.12840); Nan et al., *Entity-level Factual Consistency of Abstractive Text Summarization*, 2021 (https://arxiv.org/abs/2102.09130).
+- **How mine differs:** the check doesn't compare against a source document. It compares against the exact asks the talker sent to tiny, which are in the reply itself, so it needs no model and no answer key.
 
 ## Adding a new idea
 
