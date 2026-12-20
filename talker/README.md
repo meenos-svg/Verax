@@ -62,6 +62,13 @@ Every head is 64 wide, so each size can grow into the next. New layers start wit
 
 `grow.py` checks that the grown talker gives the same next-word odds before any training. On a 1.9M talker, growing to 4.2M and then to 17M changed the log-odds by at most about 4e-6, with the same top word 100% of the time.
 
+## Saving GPU hours (20 Dec 2026 review)
+
+- **Resume.** Every checkpoint (20 min) also saves `resume.pt`: the optimizer, the step, the random state and the minutes trained. A run Kaggle cuts off carries on with `"resume": "<that talker folder>"` (notebook: `RESUME_FROM`) instead of starting over. A finished run deletes it.
+- **Two teachers.** With two GPUs, the notebook runs one teacher per GPU, each writing half the chats. Before, one teacher was split across both GPUs, and they took turns.
+- **The judge's writers reuse their work.** `judge.py replies` and the judge's verdicts keep a cache of the words already read, so each new word costs one word's work. Same replies as before, word for word, about 6 times faster in a CPU test.
+- **8-bit phone files.** The notebook also writes `verax-talker-q8.gguf` and `verax-judge-q8.gguf`, about half the size of the 16-bit files. Load both on the phone and compare before switching.
+
 ## Running it yourself
 
 ```
@@ -69,6 +76,7 @@ python team_data.py data 200000 500 TinyStoriesV2-GPT4-valid.txt
 python train.py config.json        # keys: see DEFAULTS in train.py
 python eval.py verax-talker data/team-test.jsonl report.txt
 python llama.cpp/convert_hf_to_gguf.py verax-talker --outfile verax-talker.gguf --outtype f16
+python llama.cpp/convert_hf_to_gguf.py verax-talker --outfile verax-talker-q8.gguf --outtype q8_0   # about half the size
 
 # judge (keys: see DEFAULTS in judge.py)
 python judge_data.py script data/judge-script.jsonl 300000 11

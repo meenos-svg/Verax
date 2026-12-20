@@ -51,6 +51,7 @@ DEFAULTS = {
     "val_team": "",
     "out": "verax-talker",
     "grow_from": "",             # a saved talker folder: keep its word list, grow it to "size", carry on
+    "resume": "",                # a talker folder saved by a run that was cut off: carry on where it stopped
     "seed": 1,
     "eval_every": 500,
     "save_minutes": 20,
@@ -132,8 +133,12 @@ def make_model(cfg, sp):
     return LlamaForCausalLM(conf)  # random start: no borrowed weights
 
 
-def save(model, out_dir, sp, cfg, note):
+def save(model, out_dir, sp, cfg, note, resume_state=None):
     model.save_pretrained(out_dir, safe_serialization=True)
+    if resume_state is not None:  # what a cut-off run needs to carry on (Kaggle stops at 12 h, or a session drops)
+        tmp = os.path.join(out_dir, "resume.pt.part")
+        torch.save(resume_state, tmp)
+        os.replace(tmp, os.path.join(out_dir, "resume.pt"))
     tok_cfg = {"tokenizer_class": "LlamaTokenizer", "add_bos_token": True, "add_eos_token": False,
                "bos_token": "<s>", "eos_token": "</s>", "unk_token": "<unk>", "legacy": False,
                "add_prefix_space": False, "model_max_length": cfg["ctx"],
@@ -175,9 +180,12 @@ def main():
     team = read_jsonl(cfg["team"])
     log(f"stories {len(stories):,}  teacher chats {len(teacher):,}  team chats {len(team):,}")
 
-    if cfg["grow_from"]:  # same word list as the talker we grow from
+    keep_words = cfg["resume"] or cfg["grow_from"]
+    if keep_words:  # same word list as the talker we carry on from or grow from
         import shutil
-        shutil.copy(os.path.join(cfg["grow_from"], "tokenizer.model"), os.path.join(out, "tokenizer.model"))
+        src_tok = os.path.join(keep_words, "tokenizer.model")
+        if os.path.abspath(src_tok) != os.path.abspath(os.path.join(out, "tokenizer.model")):
+            shutil.copy(src_tok, os.path.join(out, "tokenizer.model"))
         sp = spm.SentencePieceProcessor(model_file=os.path.join(out, "tokenizer.model"))
     else:
         sp = train_tokenizer(out, stories, teacher + team, cfg["vocab"])
@@ -204,7 +212,11 @@ def main():
     first = "stories" if "stories" in srcs else None
     log("part 2 mix:", {k: round(v, 2) for k, v in mix.items()})
 
-    if cfg["grow_from"]:
+    if cfg["resume"]:
+        from transformers import LlamaForCausalLM
+        model = LlamaForCausalLM.from_pretrained(cfg["resume"]).float().to(dev)
+        log("carrying on from", cfg["resume"])
+    elif cfg["grow_from"]:
         from transformers import LlamaForCausalLM
         from grow import check_same, grow
         old = LlamaForCausalLM.from_pretrained(cfg["grow_from"]).float()
@@ -230,6 +242,14 @@ def main():
 
     t0 = last_save = time.time()
     step, history = 0, []
+    if cfg["resume"]:
+        rs = torch.load(os.path.join(cfg["resume"], "resume.pt"), map_location=dev, weights_only=False)
+        opt.load_state_dict(rs["opt"]); scaler.load_state_dict(rs["scaler"])
+        step, history = rs["step"], rs["history"]
+        gen.set_state(rs["gen"]); rng.setstate(rs["rng"])
+        t0 -= rs["minutes"] * 60          # the minutes already trained count toward max_minutes and the schedule
+        first = rs["first"]
+        log(f"resumed at step {step}, {rs['minutes']:.0f} min already trained")
     model.train()
     while True:
         mins = (time.time() - t0) / 60
@@ -264,9 +284,13 @@ def main():
             log(f"step {step}  {mins:.0f} min  {name}  loss {loss.item():.3f}  "
                 f"val stories {vs_l:.3f}  val team {vt_l:.3f}  {tok_s / 1000:.0f}k tokens/s")
         if (time.time() - last_save) / 60 > cfg["save_minutes"]:
-            save(model, out, sp, cfg, f"checkpoint at step {step}")
+            save(model, out, sp, cfg, f"checkpoint at step {step}", resume_state={
+                "opt": opt.state_dict(), "scaler": scaler.state_dict(), "step": step, "history": history,
+                "gen": gen.get_state(), "rng": rng.getstate(), "minutes": (time.time() - t0) / 60, "first": first})
             last_save = time.time()
     save(model, out, sp, cfg, f"finished at step {step}")
+    if os.path.exists(os.path.join(out, "resume.pt")):  # finished: nothing to carry on, and it would triple the zip
+        os.remove(os.path.join(out, "resume.pt"))
     with open(os.path.join(out, "train-log.json"), "w") as f:
         json.dump({"params": n_params, "steps": step, "minutes": round((time.time() - t0) / 60, 1),
                    "tokens_seen": step * cfg["batch"] * cfg["ctx"], "history": history}, f, indent=1)
