@@ -390,7 +390,8 @@ def cmd_test(judge_dir, report, sets):
     lines = ["VERAX JUDGE TEST",
              "Things in these chats were never seen in training. 'caught' = flagged as a problem at all.",
              "rules = plain code (numbers must come from you or tiny, values copied exactly, asks name",
-             "a thing and kind you said). both = flagged by rules OR judge.", ""]
+             "a thing and kind you said, the reply names the thing it asked about). both = flagged by",
+             "rules OR judge.", ""]
     summary, samples = {}, []
     for name, path in sets:
         src = None
