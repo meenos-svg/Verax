@@ -113,6 +113,38 @@ def step_logits(model, seqs, dev):
 
 # ---------- the judge's verdicts ----------
 
+# Both writers below reuse the work already done on earlier words (the model's cache), so each new word costs one
+# word's worth of work. Before, every new word ran the whole text again: the replies for part B took many times longer.
+# Lines are padded on the left so every line's next word sits in the same column; a word that has to be put in (tiny's
+# answer after an ask) is fed one per step, so the lines stay in step.
+
+@torch.no_grad()
+def _first(model, dev, seqs, pad=0):
+    """Runs the starts of all lines at once. Returns the next-word logits, the cache, the mask and each line's position."""
+    n, width = len(seqs), max(len(s) for s in seqs)
+    x = torch.full((n, width), pad, dtype=torch.long)
+    att = torch.zeros((n, width), dtype=torch.long)
+    for i, s in enumerate(seqs):
+        x[i, width - len(s):] = torch.tensor(s)
+        att[i, width - len(s):] = 1
+    pos = (att.cumsum(-1) - 1).clamp(min=0)
+    x, att, pos = x.to(dev), att.to(dev), pos.to(dev)
+    out = model(input_ids=x, attention_mask=att, position_ids=pos, use_cache=True)
+    return out.logits[:, -1].float(), out.past_key_values, att, pos[:, -1]
+
+
+@torch.no_grad()
+def _next(model, dev, words, cache, att, last):
+    """Feeds one word per line (in order) on top of the cache."""
+    att = torch.cat([att, torch.ones((att.shape[0], 1), dtype=att.dtype, device=att.device)], 1)
+    last = last + 1
+    out = model(input_ids=torch.tensor(words, device=dev)[:, None], attention_mask=att, position_ids=last[:, None],
+                past_key_values=cache, use_cache=True)
+    return out.logits[:, -1].float(), out.past_key_values, att, last
+
+
+# ---------- the judge's verdicts ----------
+
 @torch.no_grad()
 def judge_many(model, sp, dev, texts, batch=128, max_new=24, ctx=512):
     model.eval()
@@ -121,19 +153,20 @@ def judge_many(model, sp, dev, texts, batch=128, max_new=24, ctx=512):
         seqs = [([sp.bos_id()] + sp.encode(clean(t)) + sp.encode(CHECK))[-(ctx - max_new):]
                 for t in texts[b:b + batch]]
         outs = [[] for _ in seqs]
-        live = list(range(len(seqs)))
+        done = [False] * len(seqs)
+        lg, cache, att, last = _first(model, dev, seqs)
         for _ in range(max_new):
-            if not live:
-                break
-            lg = step_logits(model, [seqs[i] + outs[i] for i in live], dev)
             nxt = lg.argmax(-1).tolist()
-            still = []
-            for i, t in zip(live, nxt):
-                if t == sp.eos_id():
+            for i, t in enumerate(nxt):
+                if done[i]:
                     continue
-                outs[i].append(t)
-                still.append(i)
-            live = still
+                if t == sp.eos_id():
+                    done[i] = True
+                else:
+                    outs[i].append(t)
+            if all(done):
+                break
+            lg, cache, att, last = _next(model, dev, nxt, cache, att, last)
         verdicts += [sp.decode(o).strip() or "ok" for o in outs]
     return verdicts
 
@@ -151,35 +184,49 @@ def talker_replies(model, sp, dev, rows, batch=96, max_new=110, max_asks=3, temp
     for b in range(0, len(rows), batch):
         part = rows[b:b + batch]
         banks = [{(f[0], f[1]): f[2] for f in r["facts"]} for r in part]
-        seqs = [[sp.bos_id()] + sp.encode(prompt([], r["user"])) for r in part]
+        seqs = [([sp.bos_id()] + sp.encode(prompt([], r["user"])))[-(ctx - 1):] for r in part]
         outs = [[] for _ in part]
         n_asks = [0] * len(part)
-        live = list(range(len(part)))
-        for _ in range(max_new):
-            if not live:
-                break
-            lg = step_logits(model, [(seqs[i] + outs[i])[-ctx:] for i in live], dev)
+        wrote = [0] * len(part)          # words the talker chose (tiny's answers don't count, as before)
+        queue = [[] for _ in part]       # tiny's answer, still to be fed in
+        done = [False] * len(part)
+        lg, cache, att, last = _first(model, dev, seqs)
+        while True:
             if temperature > 0:
-                nxt = torch.multinomial(torch.softmax(lg / temperature, -1), 1, generator=gen)[:, 0].tolist()
+                picks = torch.multinomial(torch.softmax(lg / temperature, -1), 1, generator=gen)[:, 0].tolist()
             else:
-                nxt = lg.argmax(-1).tolist()
-            still = []
-            for i, t in zip(live, nxt):
-                if t in (end_id, sp.eos_id()):
+                picks = lg.argmax(-1).tolist()
+            feed = []
+            for i, t in enumerate(picks):
+                if done[i]:
+                    feed.append(0)
                     continue
+                if queue[i]:
+                    t = queue[i].pop(0)
+                    outs[i].append(t)
+                    feed.append(t)
+                    continue
+                if wrote[i] >= max_new or t in (end_id, sp.eos_id()) or len(seqs[i]) + len(outs[i]) >= ctx - 1:
+                    done[i] = True
+                    feed.append(0)
+                    continue
+                wrote[i] += 1
                 outs[i].append(t)
+                feed.append(t)
                 text = sp.decode(outs[i])
                 j = text.rfind(ASK)
                 if j >= 0 and text.endswith("]") and FACT_OPEN not in text[j:]:
                     n_asks[i] += 1
                     if n_asks[i] > max_asks:
+                        done[i] = True
                         continue
                     w = text[j + len(ASK):-1].strip().lower().split()
                     key = (w[0], " ".join(w[1:])) if w else ("", "")
                     v = banks[i].get(key)
-                    outs[i] += sp.encode(f"{FACT_OPEN}{v if v else 'unknown'}{FACT_CLOSE}")
-                still.append(i)
-            live = still
+                    queue[i] = sp.encode(f"{FACT_OPEN}{v if v else 'unknown'}{FACT_CLOSE}")
+            if all(done):
+                break
+            lg, cache, att, last = _next(model, dev, feed, cache, att, last)
         replies += [sp.decode(o).strip() for o in outs]
     return replies
 

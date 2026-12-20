@@ -195,8 +195,9 @@ def main():
     import torch
     out_path, n, teacher = sys.argv[1], int(sys.argv[2]), sys.argv[3]
     max_min = float(sys.argv[4]) if len(sys.argv) > 4 else 120
+    seed = int(sys.argv[5]) if len(sys.argv) > 5 else 11   # two writers (one per GPU) need different seeds
     batch = 48 if not any(s in teacher.lower() for s in ("9b", "12b", "14b", "26b", "27b", "31b")) else 16
-    rng = random.Random(11)
+    rng = random.Random(seed)
     tok, model = load_teacher(teacher)
     kept = tried = 0
     t0 = time.time()
