@@ -37,12 +37,22 @@ MAX_ASK = 10     # tiny's longest question, in words
 
 
 # ------------------------------------------------------------------------------------------------ prompts ---
-def list_prompts(topic, n):
+def list_prompts(topic, n, avoid=(), letters=""):
+    """
+    The two list prompts. With [avoid] (things already asked) Gemma is told to leave those out, and with [letters]
+    the second list only takes names starting with those letters, so each run reaches a different slice of what
+    Gemma knows instead of the same first 60.
+    """
+    skip = ""
+    if avoid:
+        skip = " Leave out these, they're done: " + ", ".join(list(avoid)[:80]) + "."
+    second = f"Name {n} {topic.things} that most people have heard of."
+    if letters:
+        second = f"Name up to {n} {topic.things} whose names start with one of these letters: {', '.join(letters)}."
     return [
         f"List {n} well-known {topic.things}. One per line, each a single common English word in lowercase "
-        f"(like: {topic.example}). No numbers, no notes.",
-        f"Name {n} {topic.things} that most people have heard of. Write each as one lowercase word on its own line, "
-        f"nothing else.",
+        f"(like: {topic.example}). No numbers, no notes.{skip}",
+        f"{second} Write each as one lowercase word on its own line, nothing else.{skip}",
     ]
 
 
@@ -295,20 +305,135 @@ def load_shelf(path):
     return wrong, skip
 
 
+# ------------------------------------------------------------------------------------------- known facts ---
+DONE_NAME = "leech-done.txt"
+
+
+def load_known(paths):
+    """
+    thing|kind pairs that don't need asking again, from any of: the phone's "Export for leech" file (its "known"
+    list: what the bank and the pile already have), an earlier run's leech.json (its cards and debunked facts), or
+    an earlier run's leech-done.txt (every pair it asked, one "thing|kind" per line).
+    """
+    known = set()
+    for path in paths:
+        try:
+            if path.endswith(".txt"):
+                with open(path) as f:
+                    rows = [l.strip() for l in f]
+            else:
+                with open(path) as f:
+                    data = json.load(f)
+                rows = []
+                if isinstance(data, dict):
+                    rows += list(data.get("known", []))
+                    rows += [f"{c['thing']}|{c['kind']}" for c in data.get("cards", []) + data.get("debunked", [])]
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            print(f"  couldn't read {path}: {e}", flush=True)
+            continue
+        for r in rows:
+            if isinstance(r, str) and "|" in r:
+                t, k = r.split("|", 1)
+                if t.strip() and k.strip():
+                    known.add((t.strip().lower(), k.strip().lower()))
+    return known
+
+
+def find_inputs(root="/kaggle/input"):
+    """
+    Files under [root] the leech can use without a setting: an exported shelf (verax-debunked*.json), earlier
+    runs' leech.json and leech-done.txt. On Kaggle, add the last run's output (Add data → Your Work) or the
+    phone's export (Add data → Upload), and the next run finds them. Returns (shelf files, known files).
+    """
+    import os
+    shelves, known = [], []
+    if not os.path.isdir(root):
+        return shelves, known
+    for d, _, files in os.walk(root):
+        for f in sorted(files):
+            p = os.path.join(d, f)
+            if f.startswith("verax-debunked") and f.endswith(".json"):
+                shelves.append(p)
+                known.append(p)
+            elif (f.startswith("leech") and f.endswith(".json")) or f == DONE_NAME:
+                known.append(p)
+    return shelves, known
+
+
+def merge_shelves(paths):
+    wrong, skip = {}, set()
+    for p in paths:
+        try:
+            w, s = load_shelf(p)
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            print(f"  couldn't read shelf {p}: {e}", flush=True)
+            continue
+        for k, v in w.items():
+            wrong.setdefault(k, []).extend(v)
+        skip |= s
+    return wrong, skip
+
+
+def new_seed():
+    import random
+    return random.SystemRandom().randrange(1, 10 ** 9)
+
+
+LETTERS = "abcdefghiklmnoprstw"   # starting letters common enough to give a list
+
+
+def pick_things(topic, gemma, wiki, known, n, rng):
+    """
+    This run's things for a topic: Gemma's lists and the random Wikidata pool together, minus what's known,
+    in a random order (so a time cut or the cap doesn't always keep the same ones).
+    """
+    pool = list(dict.fromkeys(gemma + wiki))
+    fresh = [t for t in pool if (t, topic.kind) not in known]
+    rng.shuffle(fresh)
+    return fresh[:n], len(pool) - len(fresh)
+
+
 # -------------------------------------------------------------------------------------------------- main ---
-def run(model, topics, n_things=60, shelf=None, minutes=600, log=print, lookup=sources.lookup):
+def run(model, topics, n_things=60, shelf=None, minutes=600, log=print, lookup=sources.lookup,
+        seed=None, known=None, pool=sources.pool, wiki_share=0.5, fresh=None):
+    """
+    [seed] picks this run's topic order, list letters and Wikidata things (None = the old fixed run: same topics,
+    same order, Gemma's lists only). [known] is the thing|kind pairs to skip (the bank, the pile, earlier runs).
+    [wiki_share] of each topic's things may come from Wikidata's random pool.
+    """
+    import random
     wrong_before, skip = shelf or ({}, set())
+    known = set(known or ()) | set(skip)
+    rng = random.Random(seed) if seed is not None else None
+    topics = list(topics)
+    if rng:
+        rng.shuffle(topics)
     t0 = time.time()
-    cards, debunked, kinds, report, unsure = [], [], {}, [], []
+    cards, debunked, kinds, report, unsure, asked_all = [], [], {}, [], [], []
     for topic in topics:
         if (time.time() - t0) / 60 > minutes:
             log(f"time's up before {topic.id}")
             break
         st = Counter()
-        things = things_from(model.ask(list_prompts(topic, n_things), max_new=8 * n_things))[:n_things]
-        st["things"] = len(things)
-        asked = [t for t in things if (t, topic.kind) not in skip]
-        st["skipped"] = len(things) - len(asked)
+        if rng is None:
+            things = things_from(model.ask(list_prompts(topic, n_things), max_new=8 * n_things))[:n_things]
+            st["things"] = len(things)
+            asked = [t for t in things if (t, topic.kind) not in known]
+            st["skipped"] = len(things) - len(asked)
+        else:
+            avoid = sorted({t for t, k in known if k == topic.kind})
+            rng.shuffle(avoid)
+            letters = "".join(sorted(rng.sample(LETTERS, 5)))
+            gemma = things_from(model.ask(list_prompts(topic, n_things, avoid, letters), max_new=8 * n_things))
+            wiki = pool(topic, int(n_things * wiki_share) + 10, rng.randrange(10 ** 9)) if pool and wiki_share > 0 else []
+            asked, st["skipped"] = pick_things(topic, gemma, wiki, known, n_things, rng)
+            st["things"] = len(asked)
+            st["from wikidata"] = sum(t in wiki and t not in gemma for t in asked)
+            if not asked:
+                log(f"{topic.id}: nothing new this time ({st['skipped']} already known)")
+                report.append({"topic": topic.id, **st})
+                continue
+        asked_all += [f"{t}|{topic.kind}" for t in asked]
         prompts = [p for t in asked for p in fact_prompts(topic, t)]
         replies = model.ask(prompts, max_new=24)
         agreed = {}
@@ -350,7 +475,14 @@ def run(model, topics, n_things=60, shelf=None, minutes=600, log=print, lookup=s
         row = {"topic": topic.id, **st}
         report.append(row)
         log(f"{topic.id}: {dict(st)} · {(time.time() - t0) / 60:.1f} min")
-    return {"cards": cards, "debunked": debunked, "kinds": kinds, "report": report, "unsure": unsure}
+    return {"cards": cards, "debunked": debunked, "kinds": kinds, "report": report, "unsure": unsure,
+            "seed": seed, "asked": asked_all, "known_before": len(known)}
+
+
+def done_list(res, known=()):
+    """The done-list for the next run: everything known before plus everything asked now, one thing|kind a line."""
+    rows = {f"{t}|{k}" for t, k in known} | set(res.get("asked", []))
+    return "\n".join(sorted(rows)) + "\n"
 
 
 def main(argv=None):
@@ -362,9 +494,15 @@ def main(argv=None):
     ap.add_argument("--debunked", default="")
     ap.add_argument("--minutes", type=float, default=600)
     ap.add_argument("--batch", type=int, default=24)
+    ap.add_argument("--seed", type=int, default=0, help="0 = a new random seed; -1 = the old fixed run")
+    ap.add_argument("--known", nargs="*", default=[], help="files of facts to skip: phone export, old leech.json, leech-done.txt")
     a = ap.parse_args(argv)
+    seed = None if a.seed < 0 else (a.seed or new_seed())
+    known = load_known(a.known + ([a.debunked] if a.debunked else []))
     model = HFModel(a.model, a.batch)
-    res = run(model, pick(a.topics), a.things, load_shelf(a.debunked), a.minutes)
+    res = run(model, pick(a.topics), a.things, load_shelf(a.debunked), a.minutes, seed=seed, known=known)
+    with open(a.out.rsplit("/", 1)[0] + "/" + DONE_NAME if "/" in a.out else DONE_NAME, "w") as f:
+        f.write(done_list(res, known))
     out = {"format": FORMAT, "model": a.model, "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), **res}
     with open(a.out, "w") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)

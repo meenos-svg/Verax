@@ -103,6 +103,56 @@ def test_run():
     json.dumps(res)
 
 
+def test_random_runs():
+    """A seeded run skips known facts, mixes in Wikidata's pool, and two seeds give different orders."""
+    topic = BY_ID["elements-density"]
+    seen = []
+
+    class Gem(FakeGemma):
+        def ask(self, prompts, max_new=32):
+            seen.extend(p for p in prompts if p.startswith(("List", "Name")))
+            return super().ask(prompts, max_new)
+
+    gem = Gem(["iron\ngold\nosmium", "lead\nneon\niron"], {"iron": "7.87 g/cm3", "gold": "19.3 g/cm3", "osmium": "22.59 g/cm3",
+              "copper": "8.96 g/cm3", "zinc": "7.14 g/cm3"}, "how dense is THING")
+    wiki = lambda t, n, seed: ["copper", "zinc", "iron"]
+    known = {("iron", "density"), ("gold", "symbol")}
+    res = leech.run(gem, [topic], n_things=10, log=lambda *_: None, lookup=fake_lookup, seed=5, known=known, pool=wiki)
+    asked = [a.split("|")[0] for a in res["asked"]]
+    assert "iron" not in asked and "gold" in asked and {"copper", "zinc"} <= set(asked)   # gold|symbol is another kind
+    assert res["report"][0]["skipped"] == 1 and res["report"][0]["from wikidata"] == 2 and res["seed"] == 5
+    assert "Leave out these" in seen[0] and "iron" in seen[0] and "start with one of these letters" in seen[1]
+    orders = {tuple(leech.run(gem, [topic], 10, log=lambda *_: None, lookup=fake_lookup, seed=s, pool=wiki)["asked"]) for s in range(6)}
+    assert len(orders) > 1
+    done = leech.done_list(res, known)
+    assert "iron|density" in done and "copper|density" in done
+    # everything asked is known next time, so a second run over the same pool has nothing new
+    again = leech.run(gem, [topic], 10, log=lambda *_: None, lookup=fake_lookup, seed=6, pool=wiki,
+                      known=leech.load_known([_write(done, ".txt")]))
+    assert again["asked"] == [] and again["cards"] == []
+
+
+def _write(text, ext):
+    f = tempfile.NamedTemporaryFile("w", suffix=ext, delete=False)
+    f.write(text); f.close()
+    return f.name
+
+
+def test_known_files():
+    phone = _write(json.dumps({"format": "verax-debunked/1", "debunked": [{"thing": "lead", "kind": "density", "wrong": "13", "skip": True}],
+                               "known": ["Iron|density", "tokyo|country"]}), ".json")
+    old = _write(json.dumps({"cards": [{"thing": "gold", "kind": "density"}], "debunked": []}), ".json")
+    k = leech.load_known([phone, old])
+    assert k == {("iron", "density"), ("tokyo", "country"), ("lead", "density"), ("gold", "density")}
+    d = tempfile.mkdtemp()
+    os.makedirs(d + "/run-3")
+    for name in ["verax-debunked.json", "run-3/leech.json", "run-3/leech-done.txt", "run-3/leech-report.txt"]:
+        open(os.path.join(d, name), "w").write("{}")
+    shelves, known = leech.find_inputs(d)
+    assert [os.path.basename(p) for p in shelves] == ["verax-debunked.json"]
+    assert sorted(os.path.basename(p) for p in known) == ["leech-done.txt", "leech.json", "verax-debunked.json"]
+
+
 def test_topics():
     ids = [t.id for t in TOPICS]
     assert len(ids) == len(set(ids))

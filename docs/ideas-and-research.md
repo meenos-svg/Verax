@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 20 December 2026 (the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
+**Started:** 19 December 2026. **Last updated:** 20 December 2026 (random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -58,6 +58,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 30 | The debunked shelf (keep what's wrong, and why) | 19 Dec 2026 (built; not tried on the phone yet) | Partly (my point that knowing what's wrong is half of calling BS; the shelf worked out with Claude) | Misconception data (TruthfulQA); negative examples; claim-checking databases |
 | 31 | Engulf (swallow a page: learn how to ask about its new kinds, keep its values in the bank) | 19 Dec 2026 (tested off the phone; app PR 160 open) | Yes (my idea to "engulf" a page and let the heart settle it in; the wordings and the guard with Claude) | Continual learning with rehearsal; vocabulary expansion; early stopping; retrieval-augmented models |
 | 32 | The wrong-thing rule (the reply must name the thing it asked tiny about) | 20 Dec 2026 | No (Claude suggested it after reading my judge test; I said yes) | Entity-level factual consistency; entity-swap checks |
+| 33 | Random leech runs (every run pulls new facts) | 20 Dec 2026 (built; first random run on Kaggle still to do) | Yes (my ask that each run be random so it ends up knowing as much as possible; the done-list and Wikidata pool came up with Claude) | Knowledge-base crawling of language models; random sampling for coverage; novelty (skip what's known) |
 
 ## Each idea in plain words
 
@@ -367,6 +368,17 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
 - **Research name:** entity-level factual consistency; entity-swap checks (swapping a name is also how FactCC makes its broken training examples, the same way our judge's practice replies are broken).
 - **Key papers:** Kryściński et al., *Evaluating the Factual Consistency of Abstractive Text Summarization* (FactCC), 2019 (https://arxiv.org/abs/1910.12840); Nan et al., *Entity-level Factual Consistency of Abstractive Text Summarization*, 2021 (https://arxiv.org/abs/2102.09130).
 - **How mine differs:** the check doesn't compare against a source document. It compares against the exact asks the talker sent to tiny, which are in the reply itself, so it needs no model and no answer key.
+
+## Feeding tiny, 20 December 2026
+
+### 33. Random leech runs
+- **Built:** 20 Dec 2026, verax `leech/` (random seed, done-list, Wikidata pool) and an app change (Lab → Debunked shelf → Export for leech now also lists the facts the bank and the pile already have).
+- **Why:** Gemma 12B is frozen, and the first leech asked it the same way every time, so a second run mostly pulled the same facts again. The leech doesn't get smarter by itself. The bank only grows if each run reaches new things.
+- **What it does:** each run gets a new random seed (kept in the report, so a run can be repeated). The topics come in a random order, so a time cut doesn't always land on the same ones. Gemma is asked for a different slice each time: names starting with 5 random letters, and "leave out these, they're done". Up to half of each topic's things are random well-known things from Wikidata (at least 40 Wikipedia articles, one-word names), so the pool keeps growing past the things Gemma lists first. Anything the bank, the pile, the debunked shelf or an earlier run already has is skipped before Gemma is asked. Each run writes `leech-done.txt`, and attaching the last run's output to the next one is enough; the notebook finds it by itself. The 3-way asking and the source check are unchanged.
+- **Research name:** crawling a language model's knowledge instead of asking a fixed list; random sampling for coverage; skipping what's known (novelty).
+- **Key paper:** Cohen et al., *Crawling the Internal Knowledge-Base of Language Models*, 2023 (https://arxiv.org/abs/2301.12810).
+- **How mine differs:** the crawl is steered by what my own bank already holds, and the new things partly come from an outside source (Wikidata) rather than only from the model, so Gemma is also quizzed on things it didn't think of first.
+- **Limits:** topics with no Wikidata class (animals, woods, foods, sports, instruments, insulation, inventions) only get Gemma's own lists, so they will run dry first and then say "nothing new this time". Wikidata things Gemma doesn't know come back UNKNOWN and are dropped quietly, which costs a little GPU time.
 
 ## Adding a new idea
 

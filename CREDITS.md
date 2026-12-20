@@ -39,7 +39,7 @@ Quizzes a big model for facts. Only checked values and the model's own practice 
 | Thing | Used for | License | Status |
 |---|---|---|---|
 | Gemma 4 12B (Google), instruction-tuned | the model being quizzed; writes practice wordings | Apache 2.0 | ✅ |
-| Wikidata (query service) | cross-checking values | CC0 (data); Wikimedia terms for the service | ✅ |
+| Wikidata (query service) | cross-checking values; since 20 Dec, random well-known things for each run to ask about | CC0 (data); Wikimedia terms for the service | ✅ |
 | PubChem (NIH, PUG REST) | cross-checking compound formulas and molar masses | public-domain data; NCBI usage policy (at most 5 requests a second) | ✅ |
 | Hugging Face transformers, bitsandbytes | loading Gemma in 4-bit | Apache 2.0 / MIT | ✅ |
 
