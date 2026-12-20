@@ -6,6 +6,7 @@ A source that can't be reached or doesn't know the thing gives nothing back, and
 cross-checked". It never counts as a disagreement.
 """
 import json
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -169,6 +170,35 @@ def pubchem(topic, things):
         out[t] = {"source": f"pubchem CID {p.get('CID', '')}".strip(), "values": [val], "best": val}
         time.sleep(0.25)   # PubChem asks for at most 5 requests a second
     return out
+
+
+def pool(topic, n=60, seed=0, fame=40):
+    """
+    Random things of the topic's kind from Wikidata, so each run can reach past the things Gemma lists first: n
+    one-word names (lowercase) of items in the topic's class that have the value the topic asks for and at least
+    [fame] Wikipedia articles (so they are well-known enough for Gemma to know). The order comes from [seed], so a
+    run can be repeated. Topics with no Wikidata class give nothing, and a failed query gives nothing.
+    """
+    if not topic.check or topic.check[0] != "wikidata" or topic.check[1] is None or n <= 0:
+        return []
+    cls, pid, sub = topic.check[1], topic.check[2], topic.check[4]
+    klass = f"?item wdt:P31/wdt:P279* wd:{cls} ." if sub else f"?item wdt:P31 wd:{cls} ."
+    q = (f"SELECT DISTINCT ?item ?label WHERE {{ ?item wdt:{pid} ?x ; wikibase:sitelinks ?sl . FILTER(?sl >= {int(fame)}) "
+         f"{klass} ?item rdfs:label ?label . FILTER(LANG(?label) = \"en\") "
+         f"FILTER(REGEX(?label, \"^[A-Za-z]+( [A-Za-z]+){{0,2}}$\")) }} "
+         f"ORDER BY MD5(CONCAT(STR(?item), \"{int(seed)}\")) LIMIT {int(n) * 3}")
+    res = _get(WDQS, data=urllib.parse.urlencode({"query": q, "format": "json"}).encode(), tries=2)
+    if not res:
+        return []
+    # "Mount Everest" -> "everest" for topics whose sources add a word to the name
+    pats = [p.replace("{T}", "(?P<w>[A-Za-z]+)").replace("{t}", "(?P<w>[A-Za-z]+)") for p in topic.prefixes]
+    out = []
+    for b in res["results"]["bindings"]:
+        label = b["label"]["value"]
+        w = label if " " not in label else next((m.group("w") for m in (re.fullmatch(p, label) for p in pats) if m), None)
+        if w and 3 <= len(w) <= 20 and w.lower() not in out:
+            out.append(w.lower())
+    return out[:n]
 
 
 def lookup(topic, things):
