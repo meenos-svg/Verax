@@ -63,6 +63,21 @@ def test_agree_and_text():
 def test_wordings():
     w = leech.parse_wordings("1. How dense is THING?\n2. what's the density of thing\n3. THING density 12\n4. density\n5. how dense are things")
     assert w == ["how dense is {t}", "what's the density of {t}", "how dense are {t}s"]
+    t = BY_ID["woods-janka"]
+    w = leech.parse_wordings("is this THING harder than a nail\nhow hard is [THING]\nwhat is the janka rating of THING\nhow big is THING\n"
+                             "can you tell me the janka hardness of THING", topic=t)
+    assert w == ["how hard is {t}", "what is the janka rating of {t}", "can you tell me the janka hardness of {t}"]
+
+
+def test_tidy():
+    d = BY_ID["elements-melting"]
+    assert leech.tidy("1766.3\nthought\n1766.3") == "1766.3"
+    assert leech.tidy(".\nthought\n1455") == "1455"
+    assert leech.tidy("a number in degrees Celsius: 1473", d) == "1473"
+    assert leech.tidy("1 inch = 2.54 cm") == "2.54 cm"
+    c = BY_ID["animals-class"]
+    assert leech.agree(c, [leech.answer(c, x) for x in ["Mammal", "Mammalia", "mammal."]]) == ("agree", "mammal")
+    assert leech.things_from(["a\nbbb\nccc\nddd", "ddd\neee"]) == ["ddd", "bbb", "ccc", "eee"]
 
 
 def test_run():
