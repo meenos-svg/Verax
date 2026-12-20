@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 
 import sources
 from topics import pick
+import fill
 from units import read, convert, fmt, close, DIMS, TEMPS
 
 FORMAT = "verax-leech/1"
@@ -408,6 +409,8 @@ def run(model, topics, n_things=60, shelf=None, minutes=600, log=print, lookup=s
     topics = list(topics)
     if rng:
         rng.shuffle(topics)
+    # fill topics (empty kinds from the phone) first, so a time cut never skips them
+    topics = [t for t in topics if t.soft] + [t for t in topics if not t.soft]
     t0 = time.time()
     cards, debunked, kinds, report, unsure, asked_all = [], [], {}, [], [], []
     for topic in topics:
@@ -459,7 +462,14 @@ def run(model, topics, n_things=60, shelf=None, minutes=600, log=print, lookup=s
             if s and matches_source(topic, a, s):
                 st["cross-checked"] += 1
                 cards.append({"thing": t, "kind": topic.kind, "zone": topic.zone, "value": value, "checked": True,
-                              "source": s["source"], "answers": [r.strip()[:60] for r in raw]})
+                              "source": s["source"], "answers": [r.strip()[:60] for r in raw], **({"fill": True} if topic.soft else {})})
+            elif s and topic.soft:
+                # a free-text kind: the source may only spell it differently, so it's a note, not a clash
+                st["source differs"] += 1
+                cards.append({"thing": t, "kind": topic.kind, "zone": topic.zone, "value": value, "checked": False,
+                              "source": "", "answers": [r.strip()[:60] for r in raw], "fill": True,
+                              "note": f"Drafted to fill an empty kind. Gemma said this all 3 ways; "
+                                      f"{s['source'].split()[0].capitalize()} says {source_value(topic, s)}."})
             elif s:
                 st["clash"] += 1
                 right = source_value(topic, s)
@@ -468,9 +478,12 @@ def run(model, topics, n_things=60, shelf=None, minutes=600, log=print, lookup=s
                                  "source": s["source"], "answers": [r.strip()[:60] for r in raw], "how": "clash"})
             else:
                 st["no source"] += 1
-                cards.append({"thing": t, "kind": topic.kind, "zone": topic.zone, "value": value, "checked": False,
-                              "source": "", "answers": [r.strip()[:60] for r in raw]})
-        if topic.kind not in kinds:
+                card = {"thing": t, "kind": topic.kind, "zone": topic.zone, "value": value, "checked": False,
+                        "source": "", "answers": [r.strip()[:60] for r in raw]}
+                if topic.soft:
+                    card.update(fill=True, note="Drafted to fill an empty kind. Gemma said this all 3 ways, but no source could check it.")
+                cards.append(card)
+        if topic.kind not in kinds and not topic.soft:   # a fill kind already has tiny's own wordings
             kinds[topic.kind] = parse_wordings(model.ask([wording_prompt(topic)], max_new=400)[0], topic=topic)
         row = {"topic": topic.id, **st}
         report.append(row)
@@ -496,11 +509,13 @@ def main(argv=None):
     ap.add_argument("--batch", type=int, default=24)
     ap.add_argument("--seed", type=int, default=0, help="0 = a new random seed; -1 = the old fixed run")
     ap.add_argument("--known", nargs="*", default=[], help="files of facts to skip: phone export, old leech.json, leech-done.txt")
+    ap.add_argument("--fill", action="store_true", help="also fill the empty kinds listed in a phone export (--known)")
     a = ap.parse_args(argv)
     seed = None if a.seed < 0 else (a.seed or new_seed())
     known = load_known(a.known + ([a.debunked] if a.debunked else []))
     model = HFModel(a.model, a.batch)
-    res = run(model, pick(a.topics), a.things, load_shelf(a.debunked), a.minutes, seed=seed, known=known)
+    fills = fill.fill_topics(model, fill.load_wanted(a.known)) if a.fill else []
+    res = run(model, fills + (pick(a.topics) if a.topics else []), a.things, load_shelf(a.debunked), a.minutes, seed=seed, known=known)
     with open(a.out.rsplit("/", 1)[0] + "/" + DONE_NAME if "/" in a.out else DONE_NAME, "w") as f:
         f.write(done_list(res, known))
     out = {"format": FORMAT, "model": a.model, "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), **res}
