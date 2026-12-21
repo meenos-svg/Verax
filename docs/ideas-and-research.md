@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
+**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the searcher, which finds cards by meaning; the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -61,6 +61,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 33 | Random leech runs (every run pulls new facts) | 20 Dec 2026 (built; first random run on Kaggle still to do) | Yes (my ask that each run be random so it ends up knowing as much as possible; the done-list and Wikidata pool came up with Claude) | Knowledge-base crawling of language models; random sampling for coverage; novelty (skip what's known) |
 | 34 | Fill empty kinds (draft cards for kinds tiny can ask about but has no cards for) | 20 Dec 2026 (built; first fill run on Kaggle still to do) | No (Claude offered filling them instead of dropping them; I said yes and asked to keep the heavy model work off the phone) | Gap-driven knowledge elicitation; active learning |
 | 35 | The talker bake-off (does the bank make a borrowed talker truthful?) | 21 Dec 2026 (built; first Kaggle run still to do) | Partly (my call to use ready-made talkers and make them more factual, and to prove it; the test design came up with Claude) | Open-book vs closed-book QA; RAG evaluation; abstention on unanswerable questions; LLM-as-a-judge |
+| 36 | The searcher (find bank cards by what a question means, not only its words) | 21 Dec 2026 (built; not tried on the phone yet) | No (Claude suggested a small searcher model; I said get it, along with an ear, a reader and a reasoner) | Dense retrieval; sentence embeddings; hybrid (word + meaning) search |
 
 ## Each idea in plain words
 
@@ -401,6 +402,17 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
   - Yin et al., *Do Large Language Models Know What They Don't Know?*, 2023 (unanswerable questions). https://arxiv.org/abs/2305.18153
   - Zheng et al., *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*, 2023. https://arxiv.org/abs/2306.05685
 - **How mine differs:** the "retrieval" is a hand-checked bank of exact cards, not text passages, and the test counts made-up answers on purpose, not only right ones.
+
+### 36. The searcher
+- **Built:** 21 Dec 2026 (field-brain app PR; credits above).
+- **Why:** tiny only found a card when the question used the card's own words. "How hot does iron get before it runs" names iron but not "melting point", so team mode sent iron's first few cards and could miss the one asked.
+- **What it does:** a small borrowed model (all-MiniLM-L6-v2, 23 MB on the phone) turns each card's name ("iron melting point") and each question into 384 numbers. Lines that mean the same thing land close together. Before each team answer, the closest cards go to the talker along with the ones words found. Words still come first, and a card it finds is marked "(by meaning)" under the reply. Off the phone, on 212 cards and 35 oddly worded questions, the right card came first for 32 and in the top 3 for 34. Small talk ("hi how are you", "set the alarm for 6") scored no higher than 0.35, under the 0.45 cut-off.
+- **Research name:** dense retrieval with sentence embeddings; hybrid search (keyword plus embedding).
+- **Key papers:**
+  - Reimers and Gurevych, *Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks*, 2019. https://arxiv.org/abs/1908.10084
+  - Wang et al., *MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers*, 2020. https://arxiv.org/abs/2002.10957
+  - Karpukhin et al., *Dense Passage Retrieval for Open-Domain Question Answering*, 2020. https://arxiv.org/abs/2004.04906
+- **How mine differs:** it searches card names in a hand-checked bank, not text passages. The value always comes from the card itself, never from the model.
 
 ## Adding a new idea
 

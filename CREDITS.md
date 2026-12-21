@@ -75,6 +75,7 @@ Runs borrowed talkers on test questions, alone and with tiny's bank, and grades 
 | Whisper tiny.en and base.en (OpenAI; 8-bit ONNX export by sherpa-onnx), added 21 Dec | the ear: speech-to-text for calls and mic buttons, on the phone | MIT (model weights and code); export scripts Apache 2.0 | ✅ |
 | Zipformer keyword spotter, GigaSpeech 3.3M (k2-fsa / icefall, via sherpa-onnx), added 19 Dec | "Hey Verax" wake word | Apache 2.0 | ✅ |
 | MediaPipe gesture recognizer (Google), added 19 Dec | open-palm stop on calls | Apache 2.0 | ✅ |
+| all-MiniLM-L6-v2 (sentence-transformers, from Hugging Face), added 21 Dec | the searcher: finds bank cards by meaning for team mode; packed to 8-bit on the phone | Apache 2.0 | ✅ |
 | Claude (Anthropic API), optional, added 18 Dec | online second opinion on cards and benchmark grading, only when I switch it on | Anthropic's commercial terms (a paid online service, not open weights) | ⚠️ online and paid; Verax works without it |
 | Hunyuan3D-2mini turbo (Tencent, ONNX by creador) | picture to 3D shape | Tencent Hunyuan 3D 2.0 Community License | ⚠️ does not cover the EU, UK or South Korea; has its own use rules |
 | MV-Adapter on Stable Diffusion 2.1 (ONNX by creador) | painting 3D models | MV-Adapter: Apache 2.0. SD 2.1 base: CreativeML Open RAIL++-M | ⚠️ keep the RAIL license and its use rules |
