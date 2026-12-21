@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the doubt checker's rules; 20 Dec: random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
+**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -59,6 +59,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 31 | Engulf (swallow a page: learn how to ask about its new kinds, keep its values in the bank) | 19 Dec 2026 (tested off the phone; app PR 160 open) | Yes (my idea to "engulf" a page and let the heart settle it in; the wordings and the guard with Claude) | Continual learning with rehearsal; vocabulary expansion; early stopping; retrieval-augmented models |
 | 32 | The wrong-thing rule (the reply must name the thing it asked tiny about) | 20 Dec 2026 | No (Claude suggested it after reading my judge test; I said yes) | Entity-level factual consistency; entity-swap checks |
 | 33 | Random leech runs (every run pulls new facts) | 20 Dec 2026 (built; first random run on Kaggle still to do) | Yes (my ask that each run be random so it ends up knowing as much as possible; the done-list and Wikidata pool came up with Claude) | Knowledge-base crawling of language models; random sampling for coverage; novelty (skip what's known) |
+| 34 | Fill empty kinds (draft cards for kinds tiny can ask about but has no cards for) | 20 Dec 2026 (built; first fill run on Kaggle still to do) | No (Claude offered filling them instead of dropping them; I said yes and asked to keep the heavy model work off the phone) | Gap-driven knowledge elicitation; active learning |
 
 ## Each idea in plain words
 
@@ -380,6 +381,14 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
 - **Key paper:** Cohen et al., *Crawling the Internal Knowledge-Base of Language Models*, 2023 (https://arxiv.org/abs/2301.12810).
 - **How mine differs:** the crawl is steered by what my own bank already holds, and the new things partly come from an outside source (Wikidata) rather than only from the model, so Gemma is also quizzed on things it didn't think of first.
 - **Limits:** topics with no Wikidata class (animals, woods, foods, sports, instruments, insulation, inventions) only get Gemma's own lists, so they will run dry first and then say "nothing new this time". Wikidata things Gemma doesn't know come back UNKNOWN and are dropped quietly, which costs a little GPU time.
+
+### 34. Fill empty kinds
+- **Built:** 20 Dec 2026, verax `leech/fill.py` and an app change (Lab → Debunked shelf → Export for leech now also lists the kinds with no cards, with tiny's own wordings).
+- **Why:** reading pages teaches tiny how a question is worded ("what is the origin of X") before the bank has a single card of that kind, so tiny can ask but never answer. Dropping those kinds throws the learning away.
+- **What it does:** the leech asks Gemma what the wordings are about (what kind of things, what the kind means, a shelf name), then runs the kind like any topic, using tiny's own wordings as the 3 ways to ask. Answers that disagree are caught bluffs. Where the kind has an obvious Wikidata property (origin, product, maker, material...) the answer is checked; a mismatch is a red note on the card, not a clash, because free-text answers differ in spelling. These kinds run first. Every card waits for my OK. On the phone, a small "Draft a few here" asks the picked teacher for a handful, only while charging and cool.
+- **Research name:** gap-driven (targeted) knowledge elicitation; active learning (ask for what you lack, not more of what you have).
+- **Key paper:** Settles, *Active Learning Literature Survey*, 2009 (https://burrsettles.com/pub/settles.activelearning.pdf).
+- **How mine differs:** the gap is found by comparing what tiny can ask about with what the bank can answer, and the fill comes from a bigger model quizzed 3 ways, not from a person labelling.
 
 ## Adding a new idea
 
