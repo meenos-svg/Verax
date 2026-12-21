@@ -1,6 +1,6 @@
 # Credits and licenses
 
-Every outside model, tool and dataset the Verax project uses, with its license. Checked 18 Dec 2026, updated 19 Dec 2026. Licenses can change, so check again before selling anything or making the app public.
+Every outside model, tool and dataset the Verax project uses, with its license. Checked 18 Dec 2026, updated 21 Dec 2026. Licenses can change, so check again before selling anything or making the app public.
 
 Verax has two parts:
 
@@ -97,6 +97,14 @@ Quizzes a big model for facts. Only checked values and the model's own practice 
 | IUPAC standard atomic weights (via the periodic table) | the doubt checker's element and molar-mass checks (app PR 186), typed in as a 118-row table | facts, not copyrightable; cite IUPAC CIAAW | ✅ |
 | NIST CODATA physical constants | science zone | US government work, public domain in the US | ✅ |
 | PubChem compounds (NCBI) | science zone | mostly public domain; some depositor data has its own terms | ✅ cite PubChem |
+| Wikipedia (English, read through its API), added 20 Dec | looking up the debunked shelf's unsure entries (read and compared, never copied into the bank or trained on) | text CC BY-SA 4.0; Wikimedia API terms (a named user agent, gentle pace) | ✅ cite the page |
+| Fact-check sources for the shelf lookup and the doubt checker, added 21 Dec: | each is only asked about one fact at a time to compare with a value; its answer is shown with a link, and only my tap files anything | | |
+| · PubChem periodic table and compound pages (NCBI) | element and compound values (density, melting, boiling, formula, molar mass) | mostly public domain; NCBI usage policy (at most 5 requests a second) | ✅ cite PubChem |
+| · NIST CODATA (SP 811 for the unit table) | constants; exact unit sizes built into the app (inch = 2.54 cm, US and UK gallons…) | US government work, public domain in the US | ✅ |
+| · NASA planetary fact sheet (NSSDCA) | planet radius, orbit, density, gravity, moons | US government work, public domain | ✅ cite NASA |
+| · GBIF species API and backbone taxonomy | an animal's class from its common name | GBIF data terms; backbone CC BY 4.0 | ✅ cite GBIF |
+| · USDA FoodData Central | calories per 100 g (raw foods first), only once I add my own free key | public domain (CC0); needs a free api.data.gov key (the shared demo key is refused) | ✅ cite USDA |
+| · Wikidata statements | countries, cities, mountains, rivers, minerals and any other kind with a Wikidata property, all values not marked wrong (preferred first) | CC0 | ✅ |
 | Teacher-written chats and lessons (Gemma 4, Qwen 3.5) | wordings and lessons, behind my OK | output of Apache 2.0 models | ✅ (keep the on/off switch so a "pure" run is possible) |
 | TinyStories (Eldan and Li, Hugging Face `roneneldan/TinyStories`), in use since 18 Dec | English for the from-scratch talker and judge | CDLA-Sharing 1.0 | ⚠️ share-alike for the data itself, not for a model trained on it. The data is downloaded during training, not kept in this repo |
 
