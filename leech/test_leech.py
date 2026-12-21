@@ -161,6 +161,59 @@ def test_topics():
         assert t.kind.isalpha() and t.kind.islower(), t.id
 
 
+class FillGemma:
+    """Answers the fill steps: the meta question, the lists, and a value per (thing, wording)."""
+    def __init__(self, facts):
+        self.facts = facts
+
+    def ask(self, prompts, max_new=32):
+        out = []
+        for p in prompts:
+            if p.startswith("A quiz app"):
+                out.append("UNKNOWN" if '"wibble"' in p else
+                           "THINGS: foods and drinks\nMEANS: country it comes from\nEXAMPLE: sushi, pizza\nZONE: Foods")
+            elif p.startswith("List") or p.startswith("Name"):
+                out.append("sushi\npizza\ntea")
+            else:
+                q = p.split("\n")[0].lower()
+                thing = next(t for t in self.facts if t in q)
+                v = self.facts[thing]
+                out.append(v[[i for i, w in enumerate(("what is the origin", "where does", "what is the country")) if w in q][0]]
+                           if isinstance(v, list) else v)
+        return out
+
+
+def test_fill():
+    import fill
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, "verax-debunked.json")
+    json.dump({"format": "verax-debunked/1", "debunked": [], "known": [],
+               "wanted": [{"kind": "origin", "shapes": ["what is the origin of {t}", "where does {t} come from", "bad shape"]},
+                          {"kind": "wibble", "shapes": ["wibble {t}"]}, {"kind": "Bad Kind", "shapes": []}]}, open(p, "w"))
+    wanted = fill.load_wanted([p, os.path.join(d, "missing.txt")])
+    assert wanted == {"origin": ["what is the origin of {t}", "where does {t} come from"], "wibble": ["wibble {t}"]}
+    assert fill.parse_meta("UNKNOWN") is None
+    m = fill.parse_meta("**THINGS:** foods\nMEANS: country it comes from.\nEXAMPLE: Sushi, pizza\nZONE: the foods")
+    assert m == {"things": "foods", "means": "country it comes from", "example": "sushi, pizza", "zone": "foods"}
+    g = FillGemma({"sushi": "Japan", "pizza": ["Italy", "Italy", "Italy"], "tea": ["China", "India", "China"]})
+    logs = []
+    ts = fill.fill_topics(g, wanted, log=logs.append)
+    assert [t.id for t in ts] == ["fill-origin"] and any("wibble" in l and "skipped" in l for l in logs)
+    t = ts[0]
+    assert t.soft and t.zone == "foods" and t.check[2] == "P495" and t.ask[:2] == ["What is the origin of {t}?", "Where does {t} come from?"]
+    t.ask[2] = "What is the country of origin of {t}?"
+    src = {"pizza": {"source": "wikidata Q1 P495", "values": [("Italy", [])], "best": ("Italy", [])},
+           "sushi": {"source": "wikidata Q2 P495", "values": [("China", [])], "best": ("China", [])}}
+    res = leech.run(g, ts, 3, minutes=10, log=lambda s: None,
+                    lookup=lambda topic, things: {k: v for k, v in src.items() if k in things} if topic.soft else {})
+    by = {c["thing"]: c for c in res["cards"]}
+    assert by["pizza"]["checked"] and by["pizza"]["fill"] and by["pizza"]["value"] == "italy"
+    assert not by["sushi"]["checked"] and "china" in by["sushi"]["note"]      # a mismatch is a note, not a clash
+    assert [d_["thing"] for d_ in res["debunked"]] == ["tea"] and res["debunked"][0]["how"] == "bluff"
+    assert "origin" not in res["kinds"]
+    assert res["report"][0]["topic"] == "fill-origin"
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

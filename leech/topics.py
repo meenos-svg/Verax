@@ -31,6 +31,7 @@ class Topic:
     cased: bool = False  # keep capitals in the value (formulas, symbols)
     aliases: dict = field(default_factory=dict)   # other spellings of the same answer ("mammalia" -> "mammal")
     cue: list = field(default_factory=list)       # words a practice question may use for this kind ("hard", "dense")
+    soft: bool = False   # a fill topic (fill.py): a source mismatch is a red note on the card, never a clash
 
 
 WD = "wikidata"
