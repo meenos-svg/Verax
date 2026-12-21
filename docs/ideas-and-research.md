@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
+**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -42,7 +42,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 14 | Teacher cards wait for my OK (the OK pile) | 16 Dec | Yes | Human-in-the-loop learning |
 | 15 | Team mode (Gemma talks, tiny gives facts) | 17 Dec | Partly | Retrieval-augmented generation (RAG) |
 | 16 | Doubt checker | idea 17-18 Dec; source clashes 17 Dec; rules built 21 Dec | Yes | Truth discovery; fact verification; consistency checking; integrity constraints / data validation |
-| 17 | Verax's own talker with a fact slot | 18 Dec | Partly | From-scratch small LM + tool calls; loss masking; constrained decoding |
+| 17 | Verax's own talker with a fact slot (shelved 21 Dec: borrowed talkers instead) | 18 Dec | Partly | From-scratch small LM + tool calls; loss masking; constrained decoding |
 | 18 | The judge | 18 Dec | Partly | Verifier / reward model |
 | 19 | Gemma as teacher (wordings, lessons, chats) | 16-18 Dec | Partly | Distillation by data (synthetic training data) |
 | 20 | Coding team split (talker plans, coder writes, hands test) | 19 Dec 2026 | Yes | Planner/executor split; task decomposition |
@@ -60,6 +60,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 32 | The wrong-thing rule (the reply must name the thing it asked tiny about) | 20 Dec 2026 | No (Claude suggested it after reading my judge test; I said yes) | Entity-level factual consistency; entity-swap checks |
 | 33 | Random leech runs (every run pulls new facts) | 20 Dec 2026 (built; first random run on Kaggle still to do) | Yes (my ask that each run be random so it ends up knowing as much as possible; the done-list and Wikidata pool came up with Claude) | Knowledge-base crawling of language models; random sampling for coverage; novelty (skip what's known) |
 | 34 | Fill empty kinds (draft cards for kinds tiny can ask about but has no cards for) | 20 Dec 2026 (built; first fill run on Kaggle still to do) | No (Claude offered filling them instead of dropping them; I said yes and asked to keep the heavy model work off the phone) | Gap-driven knowledge elicitation; active learning |
+| 35 | The talker bake-off (does the bank make a borrowed talker truthful?) | 21 Dec 2026 (built; first Kaggle run still to do) | Partly (my call to use ready-made talkers and make them more factual, and to prove it; the test design came up with Claude) | Open-book vs closed-book QA; RAG evaluation; abstention on unanswerable questions; LLM-as-a-judge |
 
 ## Each idea in plain words
 
@@ -389,6 +390,17 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
 - **Research name:** gap-driven (targeted) knowledge elicitation; active learning (ask for what you lack, not more of what you have).
 - **Key paper:** Settles, *Active Learning Literature Survey*, 2009 (https://burrsettles.com/pub/settles.activelearning.pdf).
 - **How mine differs:** the gap is found by comparing what tiny can ask about with what the bank can answer, and the fill comes from a bigger model quizzed 3 ways, not from a person labelling.
+
+### 35. The talker bake-off
+- **Built:** 21 Dec 2026 (verax `bakeoff/`; phone export in field-brain).
+- **Why:** on 21 Dec I stepped away from building my own talker. A private builder won't match what's already built, but tiny's bank can help those talkers speak more factually. This test measures that.
+- **What it does:** each borrowed talker answers the same questions twice, alone and with tiny's bank the way team mode gives it. The questions are my benchmark sets, a quiz on my own checked cards, and questions about made-up things (the right answer is "I don't know"). Exact checks grade first, then a bigger model that isn't one of the talkers. The report shows, per talker, how often it's right and how often it makes something up, with and without the bank.
+- **Research name:** open-book vs closed-book question answering; retrieval-augmented generation (RAG) evaluation; abstention on unanswerable questions; LLM-as-a-judge grading.
+- **Key papers:**
+  - Lewis et al., *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*, 2020. https://arxiv.org/abs/2005.11401
+  - Yin et al., *Do Large Language Models Know What They Don't Know?*, 2023 (unanswerable questions). https://arxiv.org/abs/2305.18153
+  - Zheng et al., *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*, 2023. https://arxiv.org/abs/2306.05685
+- **How mine differs:** the "retrieval" is a hand-checked bank of exact cards, not text passages, and the test counts made-up answers on purpose, not only right ones.
 
 ## Adding a new idea
 
