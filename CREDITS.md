@@ -74,6 +74,7 @@ Runs borrowed talkers on test questions, alone and with tiny's bank, and grades 
 | Moonshine tiny English (Moonshine AI / Useful Sensors, via sherpa-onnx), added 19 Dec | quick ears for short turns | MIT (the English models are MIT; only some older non-English models have a non-commercial license, not used) | ✅ |
 | Zipformer keyword spotter, GigaSpeech 3.3M (k2-fsa / icefall, via sherpa-onnx), added 19 Dec | "Hey Verax" wake word | Apache 2.0 | ✅ |
 | MediaPipe gesture recognizer (Google), added 19 Dec | open-palm stop on calls | Apache 2.0 | ✅ |
+| PaddleOCR PP-OCRv5 mobile text finder + English copier (PaddlePaddle, official ONNX builds), added 21 Dec | the reader: text from photos of plans, labels, spec sheets and screenshots, on the phone | Apache 2.0 | ✅ |
 | Claude (Anthropic API), optional, added 18 Dec | online second opinion on cards and benchmark grading, only when I switch it on | Anthropic's commercial terms (a paid online service, not open weights) | ⚠️ online and paid; Verax works without it |
 | Hunyuan3D-2mini turbo (Tencent, ONNX by creador) | picture to 3D shape | Tencent Hunyuan 3D 2.0 Community License | ⚠️ does not cover the EU, UK or South Korea; has its own use rules |
 | MV-Adapter on Stable Diffusion 2.1 (ONNX by creador) | painting 3D models | MV-Adapter: Apache 2.0. SD 2.1 base: CreativeML Open RAIL++-M | ⚠️ keep the RAIL license and its use rules |
@@ -85,7 +86,7 @@ Runs borrowed talkers on test questions, alone and with tiny's bank, and grades 
 | llama.cpp | runs GGUF models | MIT | ✅ |
 | LiteRT-LM (Google) | runs Gemma 4 E2B/E4B | Apache 2.0 | ✅ |
 | sherpa-onnx (k2-fsa) | voice | Apache 2.0 | ✅ |
-| ONNX Runtime (Microsoft) | 3D models, quick ears | MIT | ✅ |
+| ONNX Runtime (Microsoft) | 3D models, quick ears, the reader | MIT | ✅ |
 | MediaPipe Tasks Vision (Google) | runs the gesture recognizer | Apache 2.0 | ✅ |
 | LiteRT C API (Google, the libLiteRt.so MediaPipe already ships), added 19 Dec | runs the NPU test models | Apache 2.0 | ✅ |
 | Qualcomm QNN TFLite delegate (in the app) and QNN runtime (downloaded only on tap), added 19 Dec | the Lab's NPU stopwatch | Qualcomm's proprietary licence | ⚠️ timing only; the runtime is fetched from Maven Central, never bundled |
