@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the scratchpad, where Verax works a problem in a file before answering; the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
+**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the scratchpad, where Verax works a problem in a file before answering; Verax as a fact service for JobSite Quote; the searcher, which finds cards by meaning; the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -61,7 +61,9 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 33 | Random leech runs (every run pulls new facts) | 20 Dec 2026 (built; first random run on Kaggle still to do) | Yes (my ask that each run be random so it ends up knowing as much as possible; the done-list and Wikidata pool came up with Claude) | Knowledge-base crawling of language models; random sampling for coverage; novelty (skip what's known) |
 | 34 | Fill empty kinds (draft cards for kinds tiny can ask about but has no cards for) | 20 Dec 2026 (built; first fill run on Kaggle still to do) | No (Claude offered filling them instead of dropping them; I said yes and asked to keep the heavy model work off the phone) | Gap-driven knowledge elicitation; active learning |
 | 35 | The talker bake-off (does the bank make a borrowed talker truthful?) | 21 Dec 2026 (built; first Kaggle run still to do) | Partly (my call to use ready-made talkers and make them more factual, and to prove it; the test design came up with Claude) | Open-book vs closed-book QA; RAG evaluation; abstention on unanswerable questions; LLM-as-a-judge |
-| 37 | The scratchpad (a file Verax works a problem in, line by line, before it answers) | 21 Dec 2026 (built; tried off the phone, not on the phone yet) | Yes (my idea: a text file it does the work in, like running tests before you trust code) | Scratchpads / show-your-work; program-aided reasoning (PAL, Program of Thoughts); tool use with verification |
+| 36 | The searcher (find bank cards by what a question means, not only its words) | 21 Dec 2026 (built; not tried on the phone yet) | No (Claude suggested a small searcher model; I said get it, along with an ear, a reader and a reasoner) | Dense retrieval; sentence embeddings; hybrid (word + meaning) search |
+| 37 | Verax as a fact service for my other app (JobSite Quote reads my checked deck cards) | 21 Dec 2026 (built; not tried on the phone yet) | Yes (my idea: the estimator kept skipping and making up deck rules, so it should read them from Verax's checked bank; the endpoint design worked out with Claude) | Tool use / function calling; retrieval-augmented generation; knowledge base as a service; rule-based validation of LLM output |
+| 38 | The scratchpad (a file Verax works a problem in, line by line, before it answers) | 21 Dec 2026 (built; tried off the phone, not on the phone yet) | Yes (my idea: a text file it does the work in, like running tests before you trust code) | Scratchpads / show-your-work; program-aided reasoning (PAL, Program of Thoughts); tool use with verification |
 
 ## Each idea in plain words
 
@@ -403,7 +405,28 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
   - Zheng et al., *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*, 2023. https://arxiv.org/abs/2306.05685
 - **How mine differs:** the "retrieval" is a hand-checked bank of exact cards, not text passages, and the test counts made-up answers on purpose, not only right ones.
 
-### 37. The scratchpad
+### 36. The searcher
+- **Built:** 21 Dec 2026 (field-brain app PR; credits above).
+- **Why:** tiny only found a card when the question used the card's own words. "How hot does iron get before it runs" names iron but not "melting point", so team mode sent iron's first few cards and could miss the one asked.
+- **What it does:** a small borrowed model (all-MiniLM-L6-v2, 23 MB on the phone) turns each card's name ("iron melting point") and each question into 384 numbers. Lines that mean the same thing land close together. Before each team answer, the closest cards go to the talker along with the ones words found. Words still come first, and a card it finds is marked "(by meaning)" under the reply. Off the phone, on 212 cards and 35 oddly worded questions, the right card came first for 32 and in the top 3 for 34. Small talk ("hi how are you", "set the alarm for 6") scored no higher than 0.35, under the 0.45 cut-off.
+- **Research name:** dense retrieval with sentence embeddings; hybrid search (keyword plus embedding).
+- **Key papers:**
+  - Reimers and Gurevych, *Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks*, 2019. https://arxiv.org/abs/1908.10084
+  - Wang et al., *MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers*, 2020. https://arxiv.org/abs/2002.10957
+  - Karpukhin et al., *Dense Passage Retrieval for Open-Domain Question Answering*, 2020. https://arxiv.org/abs/2004.04906
+- **How mine differs:** it searches card names in a hand-checked bank, not text passages. The value always comes from the card itself, never from the model.
+
+### 37. Verax as a fact service (JobSite Quote)
+- **Built:** 21 Dec 2026 (field-brain app PR and JobSite Quote PR).
+- **Why:** my estimating app, JobSite Quote, uses a big cloud AI to write quotes. On a real 2-story deck it kept leaving out post caps, putting 4x4 posts where 6x6 were needed, and pricing balusters with no guard posts, even with strict rules in its prompt. Rerunning it didn't help. It treats a rule as a suggestion. A checked card can't be argued with.
+- **What it does:** the deck rules live as cards in a "deck" zone of Verax's bank (post caps and bases by size, the 4x4 max height, guard post bolts and spacing, baluster spacing, handrail brackets per flight, framing depth, stock lengths), and I OK each one. JobSite asks Verax for them over the phone's own local connection. It gets only checked cards unless it asks for unchecked ones by name, and its plain-code deck check uses those values. When Verax is off, it uses its built-in values. JobSite may suggest a card it was missing, but that card only goes to my OK pile. Its AI requests can also ask for team mode, so my checked cards go in with the prompt. Rules that compare cards (a 4x4 over its max height becomes a 6x6; a cap must fit its post; balusters must keep a 4-inch ball out) are doubt checks.
+- **Research name:** tool use / function calling (the AI calls a lookup instead of guessing); retrieval-augmented generation; a knowledge base served to other programs; rule-based checks on model output.
+- **Key papers:**
+  - Schick et al., *Toolformer: Language Models Can Teach Themselves to Use Tools*, 2023. https://arxiv.org/abs/2302.04761
+  - Lewis et al., *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*, 2020. https://arxiv.org/abs/2005.11401
+- **How mine differs:** the facts are cards I checked myself, and the app that asks can't write to the bank. The model never makes the number; plain code reads it off the card.
+
+### 38. The scratchpad
 - **Built:** 21 Dec 2026 (field-brain app PR 210).
 - **Why:** I asked if it makes sense for Verax to write its own text file and do the work in it, the way Claude runs tests before saying code works. A talker that does sums in its head can get a step wrong and still sound sure.
 - **What it does:** for a word problem, the talker writes short lines instead of an answer: numbers from the question, facts from tiny's bank, sums, checks, then the answer with a slot for each worked number. The hands run every line exactly. A number that isn't in the question, a made-up conversion, a sum nobody worked or a check that fails sends the pad back once with the reason. If it still fails, Verax says what didn't check out and gives no answer. The file is kept beside the reply so you can read the work.
