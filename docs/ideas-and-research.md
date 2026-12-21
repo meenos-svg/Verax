@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the scratchpad, where Verax works a problem in a file before answering; Verax as a fact service for JobSite Quote; the searcher, which finds cards by meaning; the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
+**Started:** 19 December 2026. **Last updated:** 21 December 2026 (rules I change by talking, and a blueprint from the plan; the scratchpad, where Verax works a problem in a file before answering; Verax as a fact service for JobSite Quote; the searcher, which finds cards by meaning; the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -64,6 +64,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 36 | The searcher (find bank cards by what a question means, not only its words) | 21 Dec 2026 (built; not tried on the phone yet) | No (Claude suggested a small searcher model; I said get it, along with an ear, a reader and a reasoner) | Dense retrieval; sentence embeddings; hybrid (word + meaning) search |
 | 37 | Verax as a fact service for my other app (JobSite Quote reads my checked deck cards) | 21 Dec 2026 (built; not tried on the phone yet) | Yes (my idea: the estimator kept skipping and making up deck rules, so it should read them from Verax's checked bank; the endpoint design worked out with Claude) | Tool use / function calling; retrieval-augmented generation; knowledge base as a service; rule-based validation of LLM output |
 | 38 | The scratchpad (a file Verax works a problem in, line by line, before it answers) | 21 Dec 2026 (built; tried off the phone, not on the phone yet) | Yes (my idea: a text file it does the work in, like running tests before you trust code) | Scratchpads / show-your-work; program-aided reasoning (PAL, Program of Thoughts); tool use with verification |
+| 39 | Rules I change by talking, and a blueprint from the plan (JobSite job chat + CAD hands) | 21 Dec 2026 (built; not tried on the phone yet) | Yes (my idea: a wood deck isn't a composite deck, so I should be able to change the rules from the job's chat; and since Verax has CAD, the plan should become a drawing) | Semantic parsing into structured rules; human-in-the-loop knowledge editing; procedural (parametric) drawing |
 
 ## Each idea in plain words
 
@@ -437,6 +438,17 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
   - Gao et al., *PAL: Program-aided Language Models*, 2022. https://arxiv.org/abs/2211.10435
   - Chen et al., *Program of Thoughts Prompting*, 2022. https://arxiv.org/abs/2211.12588
 - **How mine differs:** the steps are plain lines a builder can read, not Python, and they're checked against the question itself and a hand-checked fact bank: a number that came from nowhere is refused, not just computed. When the checks fail, Verax gives no answer rather than a guess.
+
+### 39. Rules I change by talking, and a blueprint from the plan
+- **Built:** 21 Dec 2026 (field-brain app PR 213, JobSite Quote PR 66).
+- **Why:** JobSite's deck takeoff had one set of numbers, but a wood deck, a composite deck and a cable railing each need different ones (joist spacing, stringer spacing, post spacing). I wanted to change them from the job's chat in Verax, not dig through code. And since Verax already draws with its CAD hands, the deck plan should turn into a blueprint.
+- **What it does:** in a job's chat I can type a rule like "composite decking needs 12 in joist spacing". Plain code (no model) turns it into a card and shows it with a "Send to OK pile" button. A sentence only becomes a card when it names a thing, a kind of rule JobSite uses, and a value. If something is missing it asks, like "which decking?". Each card waits for my OK, and JobSite uses it once it's checked. Each job also has starter rule sets for every decking and railing type. In JobSite, the deck check offers "Build a blueprint". Verax draws the whole deck on one sheet: each level's framing from above, the posts, the guard posts and the stairs. The post counts are the same ones the quote prices.
+- **Research name:** semantic parsing (turning a sentence into a structured rule); human-in-the-loop editing of a knowledge base; procedural or parametric drawing (a drawing made from numbers by fixed rules).
+- **Key papers:**
+  - Zelle and Mooney, *Learning to Parse Database Queries Using Inductive Logic Programming*, AAAI 1996.
+  - Amershi et al., *Power to the People: The Role of Humans in Interactive Machine Learning*, AI Magazine, 2014.
+  - Müller et al., *Procedural Modeling of Buildings*, SIGGRAPH 2006.
+- **How mine differs:** nothing I say changes a number by itself. It becomes a card I OK, and the takeoff, the check and the drawing all read the same checked cards. The parser is plain rules with a short list of kinds, so it would rather ask than guess.
 
 ## Adding a new idea
 
