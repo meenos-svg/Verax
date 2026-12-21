@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
+**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the scratchpad, where Verax works a problem in a file before answering; the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -61,6 +61,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 33 | Random leech runs (every run pulls new facts) | 20 Dec 2026 (built; first random run on Kaggle still to do) | Yes (my ask that each run be random so it ends up knowing as much as possible; the done-list and Wikidata pool came up with Claude) | Knowledge-base crawling of language models; random sampling for coverage; novelty (skip what's known) |
 | 34 | Fill empty kinds (draft cards for kinds tiny can ask about but has no cards for) | 20 Dec 2026 (built; first fill run on Kaggle still to do) | No (Claude offered filling them instead of dropping them; I said yes and asked to keep the heavy model work off the phone) | Gap-driven knowledge elicitation; active learning |
 | 35 | The talker bake-off (does the bank make a borrowed talker truthful?) | 21 Dec 2026 (built; first Kaggle run still to do) | Partly (my call to use ready-made talkers and make them more factual, and to prove it; the test design came up with Claude) | Open-book vs closed-book QA; RAG evaluation; abstention on unanswerable questions; LLM-as-a-judge |
+| 37 | The scratchpad (a file Verax works a problem in, line by line, before it answers) | 21 Dec 2026 (built; tried off the phone, not on the phone yet) | Yes (my idea: a text file it does the work in, like running tests before you trust code) | Scratchpads / show-your-work; program-aided reasoning (PAL, Program of Thoughts); tool use with verification |
 
 ## Each idea in plain words
 
@@ -401,6 +402,18 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
   - Yin et al., *Do Large Language Models Know What They Don't Know?*, 2023 (unanswerable questions). https://arxiv.org/abs/2305.18153
   - Zheng et al., *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*, 2023. https://arxiv.org/abs/2306.05685
 - **How mine differs:** the "retrieval" is a hand-checked bank of exact cards, not text passages, and the test counts made-up answers on purpose, not only right ones.
+
+### 37. The scratchpad
+- **Built:** 21 Dec 2026 (field-brain app PR 210).
+- **Why:** I asked if it makes sense for Verax to write its own text file and do the work in it, the way Claude runs tests before saying code works. A talker that does sums in its head can get a step wrong and still sound sure.
+- **What it does:** for a word problem, the talker writes short lines instead of an answer: numbers from the question, facts from tiny's bank, sums, checks, then the answer with a slot for each worked number. The hands run every line exactly. A number that isn't in the question, a made-up conversion, a sum nobody worked or a check that fails sends the pad back once with the reason. If it still fails, Verax says what didn't check out and gives no answer. The file is kept beside the reply so you can read the work.
+- **Result (off the phone, 14 builder word problems):** Qwen3 4B got 13 right and 0 wrong on the pad, and held back 1. Answering plainly it got 13 right and 1 wrong, and the one it got wrong was the one the pad held back. The pad was about twice as fast. The smaller Qwen3 1.7B couldn't keep to the lines (5 right, 4 wrong), so the app only uses the pad with talkers of 2 GB or more.
+- **Research name:** scratchpads for intermediate computation; program-aided language models (the model writes the steps, a program does the math); tool use with checking.
+- **Key papers:**
+  - Nye et al., *Show Your Work: Scratchpads for Intermediate Computation with Language Models*, 2021. https://arxiv.org/abs/2112.00114
+  - Gao et al., *PAL: Program-aided Language Models*, 2022. https://arxiv.org/abs/2211.10435
+  - Chen et al., *Program of Thoughts Prompting*, 2022. https://arxiv.org/abs/2211.12588
+- **How mine differs:** the steps are plain lines a builder can read, not Python, and they're checked against the question itself and a hand-checked fact bank: a number that came from nowhere is refused, not just computed. When the checks fail, Verax gives no answer rather than a guess.
 
 ## Adding a new idea
 
