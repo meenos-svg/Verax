@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the searcher, which finds cards by meaning; the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
+**Started:** 19 December 2026. **Last updated:** 21 December 2026 (Verax as a fact service for JobSite Quote; the searcher, which finds cards by meaning; the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -62,6 +62,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 34 | Fill empty kinds (draft cards for kinds tiny can ask about but has no cards for) | 20 Dec 2026 (built; first fill run on Kaggle still to do) | No (Claude offered filling them instead of dropping them; I said yes and asked to keep the heavy model work off the phone) | Gap-driven knowledge elicitation; active learning |
 | 35 | The talker bake-off (does the bank make a borrowed talker truthful?) | 21 Dec 2026 (built; first Kaggle run still to do) | Partly (my call to use ready-made talkers and make them more factual, and to prove it; the test design came up with Claude) | Open-book vs closed-book QA; RAG evaluation; abstention on unanswerable questions; LLM-as-a-judge |
 | 36 | The searcher (find bank cards by what a question means, not only its words) | 21 Dec 2026 (built; not tried on the phone yet) | No (Claude suggested a small searcher model; I said get it, along with an ear, a reader and a reasoner) | Dense retrieval; sentence embeddings; hybrid (word + meaning) search |
+| 37 | Verax as a fact service for my other app (JobSite Quote reads my checked deck cards) | 21 Dec 2026 (built; not tried on the phone yet) | Yes (my idea: the estimator kept skipping and making up deck rules, so it should read them from Verax's checked bank; the endpoint design worked out with Claude) | Tool use / function calling; retrieval-augmented generation; knowledge base as a service; rule-based validation of LLM output |
 
 ## Each idea in plain words
 
@@ -413,6 +414,16 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
   - Wang et al., *MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers*, 2020. https://arxiv.org/abs/2002.10957
   - Karpukhin et al., *Dense Passage Retrieval for Open-Domain Question Answering*, 2020. https://arxiv.org/abs/2004.04906
 - **How mine differs:** it searches card names in a hand-checked bank, not text passages. The value always comes from the card itself, never from the model.
+
+### 37. Verax as a fact service (JobSite Quote)
+- **Built:** 21 Dec 2026 (field-brain app PR and JobSite Quote PR).
+- **Why:** my estimating app, JobSite Quote, uses a big cloud AI to write quotes. On a real 2-story deck it kept leaving out post caps, putting 4x4 posts where 6x6 were needed, and pricing balusters with no guard posts, even with strict rules in its prompt. Rerunning it didn't help. It treats a rule as a suggestion. A checked card can't be argued with.
+- **What it does:** the deck rules live as cards in a "deck" zone of Verax's bank (post caps and bases by size, the 4x4 max height, guard post bolts and spacing, baluster spacing, handrail brackets per flight, framing depth, stock lengths), and I OK each one. JobSite asks Verax for them over the phone's own local connection. It gets only checked cards unless it asks for unchecked ones by name, and its plain-code deck check uses those values. When Verax is off, it uses its built-in values. JobSite may suggest a card it was missing, but that card only goes to my OK pile. Its AI requests can also ask for team mode, so my checked cards go in with the prompt. Rules that compare cards (a 4x4 over its max height becomes a 6x6; a cap must fit its post; balusters must keep a 4-inch ball out) are doubt checks.
+- **Research name:** tool use / function calling (the AI calls a lookup instead of guessing); retrieval-augmented generation; a knowledge base served to other programs; rule-based checks on model output.
+- **Key papers:**
+  - Schick et al., *Toolformer: Language Models Can Teach Themselves to Use Tools*, 2023. https://arxiv.org/abs/2302.04761
+  - Lewis et al., *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*, 2020. https://arxiv.org/abs/2005.11401
+- **How mine differs:** the facts are cards I checked myself, and the app that asks can't write to the bank. The model never makes the number; plain code reads it off the card.
 
 ## Adding a new idea
 
