@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 20 December 2026 (random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
+**Started:** 19 December 2026. **Last updated:** 21 December 2026 (the doubt checker's rules; 20 Dec: random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -41,7 +41,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 13 | Focus on misses, easy first (tested 19 Dec, taken out) | 17 Dec | No | Hard-example mining; curriculum learning |
 | 14 | Teacher cards wait for my OK (the OK pile) | 16 Dec | Yes | Human-in-the-loop learning |
 | 15 | Team mode (Gemma talks, tiny gives facts) | 17 Dec | Partly | Retrieval-augmented generation (RAG) |
-| 16 | Doubt checker | idea 17-18 Dec; first piece built 17 Dec | Yes | Truth discovery; fact verification; consistency checking |
+| 16 | Doubt checker | idea 17-18 Dec; source clashes 17 Dec; rules built 21 Dec | Yes | Truth discovery; fact verification; consistency checking; integrity constraints / data validation |
 | 17 | Verax's own talker with a fact slot | 18 Dec | Partly | From-scratch small LM + tool calls; loss masking; constrained decoding |
 | 18 | The judge | 18 Dec | Partly | Verifier / reward model |
 | 19 | Gemma as teacher (wordings, lessons, chats) | 16-18 Dec | Partly | Distillation by data (synthetic training data) |
@@ -180,12 +180,13 @@ None of these parts is new on its own. Each one below has earlier research, and 
 - **Key paper:** Lewis et al., *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*, 2020. https://arxiv.org/abs/2005.11401
 
 ### 16. Doubt checker
-- **Built:** idea 17-18 Dec. The first piece, flagging cards where two sources disagree ("source clashes"), was built 17 Dec in the science zone (app PR 111). Rules between facts and out-of-range values are not built yet.
+- **Built:** idea 17-18 Dec. The first piece, flagging cards where two sources disagree ("source clashes"), was built 17 Dec in the science zone (app PR 111). The rules came 21 Dec (app PR 186): out-of-range values (below absolute zero, denser than osmium, higher than Everest, Mohs over 10), rules between one thing's facts (boiling above melting, a compound's molar mass matching its formula, an element's mass and symbol matching the periodic table, a country's people per km² being possible), and the odd one out (a value 100 times off from the rest of its kind, a likely unit slip). A doubt is a red note with the reason; nothing is changed without my tap, and "Look it up" reads the thing's Wikipedia page. Plain rules, no model, so it costs nothing on the phone.
 - **What it does (goal):** call BS the way I do on a job: check new facts against basic rules and against each other, and flag clashes for me.
 - **Research name:** truth discovery (deciding which source to trust when they disagree); fact verification; consistency checking.
 - **Key papers:**
   - Li et al., *A Survey on Truth Discovery*, 2015. https://arxiv.org/abs/1505.02463
   - Thorne et al., *FEVER: a large-scale dataset for Fact Extraction and VERification*, 2018. https://arxiv.org/abs/1803.05355
+  - Rekatsinas et al., *HoloClean: Holistic Data Repairs with Probabilistic Inference*, 2017 (rules between facts, "denial constraints", used to find bad data). https://arxiv.org/abs/1702.00820
 
 ### 17. Verax's own talker with a fact slot
 - **Built:** 18 Dec (this repo, `talker/`, PR #5, then #7 and #8). Trained from random weights on Kaggle's free GPU. Base run: 0 made-up numbers in 500 tries.
