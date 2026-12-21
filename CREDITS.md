@@ -63,6 +63,7 @@ Runs borrowed talkers on test questions, alone and with tiny's bank, and grades 
 | Gemma 4 12B (GGUF) | bigger talker | Apache 2.0 | ✅ |
 | Qwen 3.5 9B (Alibaba) | write-ups, teacher-written chats | Apache 2.0 | ✅ |
 | Qwen 2.5 Coder 7B and 1.5B | coding in team mode | Apache 2.0 | ✅ (the 3B is NOT: Qwen research license, not used) |
+| Qwen 3 4B Thinking 2507 and Qwen 3 1.7B (Alibaba), added 21 Dec | the reasoner in team mode: thinks through multi-step math and logic; tiny still gives the facts and the math hands re-check its sums | Apache 2.0 | ✅ |
 | Qwen 3 0.6B | small talker test; scribe coding test (off the phone) | Apache 2.0 | ✅ |
 | Qwen 3 1.7B and Qwen 2.5 1.5B Instruct | stand-in coders for the scribe coding test, off the phone only (19 Dec) | Apache 2.0 | ✅ |
 | SmolLM2 135M / 360M (Hugging Face) | small talker test | Apache 2.0 | ✅ |
