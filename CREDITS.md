@@ -94,6 +94,7 @@ Quizzes a big model for facts. Only checked values and the model's own practice 
 | My own chats, notes and job estimates | lessons, bank cards | mine (kept private, not in this repo) | ✅ |
 | Hand-written and generated question templates in this repo | training the runner | mine, Apache 2.0 | ✅ |
 | Wikidata | fact sets (elements, minerals, countries, planets, mountains, rivers) | CC0 (public domain) | ✅ |
+| IUPAC standard atomic weights (via the periodic table) | the doubt checker's element and molar-mass checks (app PR 186), typed in as a 118-row table | facts, not copyrightable; cite IUPAC CIAAW | ✅ |
 | NIST CODATA physical constants | science zone | US government work, public domain in the US | ✅ |
 | PubChem compounds (NCBI) | science zone | mostly public domain; some depositor data has its own terms | ✅ cite PubChem |
 | Teacher-written chats and lessons (Gemma 4, Qwen 3.5) | wordings and lessons, behind my OK | output of Apache 2.0 models | ✅ (keep the on/off switch so a "pure" run is possible) |
