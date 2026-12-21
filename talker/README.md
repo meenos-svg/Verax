@@ -8,6 +8,8 @@ Verax's own talker, built from scratch: random starting weights, its own word li
 
 The talker is never trained to write what goes inside `<fact>`. Those tokens are masked out of its loss, along with the user's turns, so values can only come from tiny.
 
+**Step-by-step guide for running it on Kaggle, picking settings, reading reports and loading it on the phone: [docs/talker-guide.md](../docs/talker-guide.md).**
+
 ## Files
 
 - `team_data.py`: scripted team chats (one and two facts, where either fact may be unknown, plus "tiny doesn't know", small talk, and refusing to guess numbers). Test things are never seen in training, and every value is random. Half of the training things are practice names, so the talker has to copy them rather than recall them. These are real, rarer words taken from the stories (2 to 4 pieces each), or syllables when no stories file is given.
