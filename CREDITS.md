@@ -63,6 +63,7 @@ Runs borrowed talkers on test questions, alone and with tiny's bank, and grades 
 | Gemma 4 12B (GGUF) | bigger talker | Apache 2.0 | ✅ |
 | Qwen 3.5 9B (Alibaba) | write-ups, teacher-written chats | Apache 2.0 | ✅ |
 | Qwen 2.5 Coder 7B and 1.5B | coding in team mode | Apache 2.0 | ✅ (the 3B is NOT: Qwen research license, not used) |
+| Qwen 3 4B Thinking 2507 and Qwen 3 1.7B (Alibaba), added 21 Dec | the reasoner in team mode: thinks through multi-step math and logic; tiny still gives the facts and the math hands re-check its sums | Apache 2.0 | ✅ |
 | Qwen 3 0.6B | small talker test; scribe coding test (off the phone) | Apache 2.0 | ✅ |
 | Qwen 3 1.7B and Qwen 2.5 1.5B Instruct | stand-in coders for the scribe coding test, off the phone only (19 Dec) | Apache 2.0 | ✅ |
 | SmolLM2 135M / 360M (Hugging Face) | small talker test | Apache 2.0 | ✅ |
@@ -72,9 +73,11 @@ Runs borrowed talkers on test questions, alone and with tiny's bank, and grades 
 | Supertonic 3 TTS (Supertone, via sherpa-onnx) | natural voice | BigScience OpenRAIL-M (weights), MIT (code) | ⚠️ keep the license with it; no impersonating people; say speech is machine-made |
 | CAM++ speaker model (Alibaba 3D-Speaker, via sherpa-onnx), added 19 Dec | voice ID in calls | Apache 2.0 (trained on VoxCeleb) | ✅ |
 | Moonshine tiny English (Moonshine AI / Useful Sensors, via sherpa-onnx), added 19 Dec | quick ears for short turns | MIT (the English models are MIT; only some older non-English models have a non-commercial license, not used) | ✅ |
+| Whisper tiny.en and base.en (OpenAI; 8-bit ONNX export by sherpa-onnx), added 21 Dec | the ear: speech-to-text for calls and mic buttons, on the phone | MIT (model weights and code); export scripts Apache 2.0 | ✅ |
 | Zipformer keyword spotter, GigaSpeech 3.3M (k2-fsa / icefall, via sherpa-onnx), added 19 Dec | "Hey Verax" wake word | Apache 2.0 | ✅ |
 | MediaPipe gesture recognizer (Google), added 19 Dec | open-palm stop on calls | Apache 2.0 | ✅ |
 | PaddleOCR PP-OCRv5 mobile text finder + English copier (PaddlePaddle, official ONNX builds), added 21 Dec | the reader: text from photos of plans, labels, spec sheets and screenshots, on the phone | Apache 2.0 | ✅ |
+| all-MiniLM-L6-v2 (sentence-transformers, from Hugging Face), added 21 Dec | the searcher: finds bank cards by meaning for team mode; packed to 8-bit on the phone | Apache 2.0 | ✅ |
 | Claude (Anthropic API), optional, added 18 Dec | online second opinion on cards and benchmark grading, only when I switch it on | Anthropic's commercial terms (a paid online service, not open weights) | ⚠️ online and paid; Verax works without it |
 | Hunyuan3D-2mini turbo (Tencent, ONNX by creador) | picture to 3D shape | Tencent Hunyuan 3D 2.0 Community License | ⚠️ does not cover the EU, UK or South Korea; has its own use rules |
 | MV-Adapter on Stable Diffusion 2.1 (ONNX by creador) | painting 3D models | MV-Adapter: Apache 2.0. SD 2.1 base: CreativeML Open RAIL++-M | ⚠️ keep the RAIL license and its use rules |
