@@ -43,6 +43,18 @@ Quizzes a big model for facts. Only checked values and the model's own practice 
 | PubChem (NIH, PUG REST) | cross-checking compound formulas and molar masses | public-domain data; NCBI usage policy (at most 5 requests a second) | ✅ |
 | Hugging Face transformers, bitsandbytes | loading Gemma in 4-bit | Apache 2.0 / MIT | ✅ |
 
+## The talker bake-off (`bakeoff/`, run on Kaggle), added 21 Dec 2026
+
+Runs borrowed talkers on test questions, alone and with tiny's bank, and grades the answers. Nothing is trained and no weights leave the notebook; only answers and grades do.
+
+| Thing | Used for | License | Status |
+|---|---|---|---|
+| Gemma 4 E2B / E4B (Google), instruction-tuned, Hugging Face builds | talkers under test | Apache 2.0 | ✅ |
+| Qwen 3 0.6B / 1.7B / 4B (Alibaba) | talkers under test | Apache 2.0 | ✅ |
+| Qwen 3.5 9B (Alibaba) | talker under test | Apache 2.0 | ✅ |
+| Gemma 4 12B (Google), instruction-tuned | the grader (not one of the talkers under test) | Apache 2.0 | ✅ |
+| Hugging Face transformers, accelerate, bitsandbytes | loading the models, 4-bit for the big ones | Apache 2.0 / MIT | ✅ |
+
 ## Models in the phone app
 
 | Model | Used for | License | Status |

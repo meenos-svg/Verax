@@ -10,7 +10,9 @@ A from-scratch tiny AI in NumPy, trained on the phone in Termux. It is separate 
 
 - `tiny-mark.py`: the current prototype. Three cells (Adam, Eve, Keeper) and a pointing eye. The runner knows no thing-words. The hands look the word up in a bank of shelves on storage and lay the card down. New in tiny-mark: before the runner reads a question, the hands mark every word that has a shelf as `#`.
 - `tiny-grow-runner.py`: lets a trained tiny-mark runner grow up without starting over. It logs the questions it misses, you label them once (`teach`), and the next dose adds one silent new cell plus any new words, then trains only those while replaying the old jobs. Needs `tiny-mark.py` beside it and a trained `tiny-mark-brain-N.npz`.
-- `talker/`: Verax's own talker, built from scratch and trained on Kaggle's free GPU. It does the wording and asks tiny for every fact. See `talker/README.md`.
+- `talker/`: Verax's own talker, built from scratch and trained on Kaggle's free GPU. Shelved on 21 Dec 2026: Verax now uses ready-made talkers (Apache 2.0) and makes them more truthful with tiny's bank. Kept for the record. See `talker/README.md`.
+- `bakeoff/`: the talker bake-off (21 Dec 2026). Borrowed talkers answer the same questions alone and with tiny's bank, on Kaggle's free GPU, and both are graded. See `bakeoff/README.md`.
+- `leech/`: quizzes a big model (Gemma 4 12B) for facts on Kaggle, keeps only what holds up, and files the rest on the debunked shelf. See `leech/README.md`.
 - `LOG.md`: the running log of what was tried and what it showed.
 - `docs/ideas-and-research.md`: my ideas, the date each was built, and the research names and papers they turned out to match. Kept up to date.
 
