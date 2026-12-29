@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 22 December 2026 (fact cards that say when they are true; rules I change by talking, and a blueprint from the plan; the scratchpad, where Verax works a problem in a file before answering; Verax as a fact service for JobSite Quote; the searcher, which finds cards by meaning; the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
+**Started:** 19 December 2026. **Last updated:** 29 December 2026 (Crescen: a crew brain, its way of adding a skill, dreaming, and the sealed fact box; fact cards that say when they are true; rules I change by talking, and a blueprint from the plan; the scratchpad, where Verax works a problem in a file before answering; Verax as a fact service for JobSite Quote; the searcher, which finds cards by meaning; the talker bake-off, and shelving my own talker; the doubt checker's rules; 20 Dec: filling empty kinds through the leech, random leech runs that skip what's known, and the wrong-thing rule for the judge; earlier, 19 Dec: lighter learning: stop when learned, the matrix-unit and 8-bit engine, an NPU stopwatch, the no-backprop tests, and the packer test; the Gemma leech, the debunked shelf, and engulf a page).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -65,6 +65,10 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 37 | Verax as a fact service for my other app (JobSite Quote reads my checked deck cards) | 21 Dec 2026 (built; not tried on the phone yet) | Yes (my idea: the estimator kept skipping and making up deck rules, so it should read them from Verax's checked bank; the endpoint design worked out with Claude) | Tool use / function calling; retrieval-augmented generation; knowledge base as a service; rule-based validation of LLM output |
 | 38 | The scratchpad (a file Verax works a problem in, line by line, before it answers) | 21 Dec 2026 (built; tried off the phone, not on the phone yet) | Yes (my idea: a text file it does the work in, like running tests before you trust code) | Scratchpads / show-your-work; program-aided reasoning (PAL, Program of Thoughts); tool use with verification |
 | 39 | Rules I change by talking, and a blueprint from the plan (JobSite job chat + CAD hands) | 21 Dec 2026 (built; not tried on the phone yet) | Yes (my idea: a wood deck isn't a composite deck, so I should be able to change the rules from the job's chat; and since Verax has CAD, the plan should become a drawing) | Semantic parsing into structured rules; human-in-the-loop knowledge editing; procedural (parametric) drawing |
+| 40 | Crescen, a crew brain (voices and a door) | 24 Dec 2026 | Partly (the crew of specialists was my idea; the door is the standard one) | Mixture of experts (sparse gating) |
+| 41 | Crescen's way of adding a skill (copy a voice, thaw the old parts, mix in old text) | 25 Dec 2026, tested on Kaggle 27-28 Dec | Partly (the goal and "fresh voice" were mine; copy-start and thaw came out of tests with Claude) | Expert expansion for lifelong learning; progressive networks; rehearsal |
+| 42 | Dreaming instead of keeping old text | 28 Dec 2026 | Partly (my idea of keeping structure, not a copy; the research name came from Claude) | Generative replay |
+| 43 | The sealed fact box inside the brain (the brain makes the key, unzip like a zip file) | 28 Dec 2026 | Yes (box, key, unpack-change-reseal and zip-back-out were my picture; the hash keys and bit guesses were worked out with Claude) | Key-value memory; product-key memory; retrieval with exact match |
 | 40 | Fact cards that say when they are true (one thing can have several answers, and Verax asks which one is mine instead of picking) | 22 Dec 2026 (built; not tried on the phone yet) | Partly (I said the cards held facts wrong: a span is not one number, the spacing and load decide it; the "when" box and the asking worked out with Claude) | Context-dependent (qualified) facts, n-ary relations and qualifiers in knowledge graphs; ambiguous question answering; asking clarifying questions |
 
 ## Each idea in plain words
@@ -450,6 +454,19 @@ Bits (per-column rounding, 786 whole questions, 3 brains): 8-bit and 4-bit chang
   - Amershi et al., *Power to the People: The Role of Humans in Interactive Machine Learning*, AI Magazine, 2014.
   - Müller et al., *Procedural Modeling of Buildings*, SIGGRAPH 2006.
 - **How mine differs:** nothing I say changes a number by itself. It becomes a card I OK, and the takeoff, the check and the drawing all read the same checked cards. The parser is plain rules with a short list of kinds, so it would rather ask than guess.
+
+### 40-43. Crescen (24-29 Dec 2026)
+- **Built:** 24-29 Dec 2026, in the cloud and on my Kaggle account. The record is [crescen.md](crescen.md). The code is private for now.
+- **What came out:** Crescen's way of adding a skill kept old skills best of every method in three Kaggle runs, beating replay, EWC and LoRA, and a plain brain of the same stored size. The sealed box gave 4 wrong answers against 56 when the facts were kept in the weights, edits moved nothing else, and the box unzips whole. Dreaming kept the first language but not recent, light skills.
+- **Key papers:**
+  - Shazeer et al., *Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer*, 2017. https://arxiv.org/abs/1701.06538
+  - Chen et al., *Lifelong Language Pretraining with Distribution-Specialized Experts*, 2023. https://arxiv.org/abs/2305.12281
+  - Rusu et al., *Progressive Neural Networks*, 2016. https://arxiv.org/abs/1606.04671
+  - Shin et al., *Continual Learning with Deep Generative Replay*, 2017. https://arxiv.org/abs/1705.08690
+  - Lample et al., *Large Memory Layers with Product Keys*, 2019. https://arxiv.org/abs/1907.05242
+  - Kirkpatrick et al., *Overcoming catastrophic forgetting in neural networks* (EWC), 2017. https://arxiv.org/abs/1612.00796
+  - Frantar et al., *GPTQ*, 2022. https://arxiv.org/abs/2210.17323
+- **How mine differs:** the new skill gets a copied voice while the old parts move slowly, instead of a frozen base or a blank expert. The facts sit in an exact, sealed box that the brain only makes keys for, so a fact can't come out half-remembered, an edit can't move other answers, and the box can be read back out whole.
 
 ## Adding a new idea
 

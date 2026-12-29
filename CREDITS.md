@@ -123,6 +123,14 @@ Runs borrowed talkers on test questions, alone and with tiny's bank, and grades 
 | · Wikidata statements | countries, cities, mountains, rivers, minerals and any other kind with a Wikidata property, all values not marked wrong (preferred first) | CC0 | ✅ |
 | Teacher-written chats and lessons (Gemma 4, Qwen 3.5) | wordings and lessons, behind my OK | output of Apache 2.0 models | ✅ (keep the on/off switch so a "pure" run is possible) |
 | TinyStories (Eldan and Li, Hugging Face `roneneldan/TinyStories`), in use since 18 Dec | English for the from-scratch talker and judge | CDLA-Sharing 1.0 | ⚠️ share-alike for the data itself, not for a model trained on it. The data is downloaded during training, not kept in this repo |
+| FineWeb (Hugging Face, `HuggingFaceFW/fineweb` sample), added 24 Dec | raising Crescen | ODC-By 1.0 | ✅ cite FineWeb |
+| Wikipedia dumps (`wikimedia/wikipedia`), added 24 Dec | Crescen's scores and language lessons | CC BY-SA 4.0 | ✅ |
+| Cosmopedia (`HuggingFaceTB/cosmopedia`), added 24 Dec | the textbook-vs-internet test | Apache 2.0 (AI-written text) | ✅ |
+| Orca-Math word problems (`microsoft/orca-math-word-problems-200k`), added 28 Dec | Crescen's math lesson | MIT (answers AI-written) | ✅ |
+| codeparrot clean Python (`codeparrot/codeparrot-clean-valid`), MIT/Apache/BSD/ISC files only, added 28 Dec | Crescen's code lesson | per-file licenses as listed | ✅ |
+| OpenAssistant OASST1 (`OpenAssistant/oasst1`), English, added 28 Dec | Crescen's conversation lessons | Apache 2.0 | ✅ |
+| Databricks Dolly 15k (`databricks/databricks-dolly-15k`), added 28 Dec | Crescen's conversation lessons | CC BY-SA 3.0 | ✅ |
+| Public methods Crescen was compared with or uses, added 29 Dec: mixture-of-experts gating (Shazeer 2017), replay, EWC (Kirkpatrick 2017), LoRA (Hu 2021), GPTQ (Frantar 2022), generative replay (Shin 2017) | comparisons and squashing; papers linked in docs/crescen.md and the ideas page | published research methods (no code or weights copied) | ✅ cite the papers |
 
 ## Rules I follow
 
