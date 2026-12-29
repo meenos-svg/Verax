@@ -135,3 +135,15 @@ Check on CPU with the old 1M talker (200 test chats, new test set): talker alone
 **Still wrong:** a few words (rhino, amazon) send the ask off the rails ("[tiny: Sure. The diet of Sure…"), so the ask never closes. Sometimes the value is right but the name in the sentence is wrong ("Sure. Crocodo has a height of 70517 feet"). With no teacher it still asks tiny about non-fact questions ("what should i cook" -> [tiny: tonight speed]).
 
 **Next (PR 8):** an ask guard in the hands (letters only, at most five words, close only after a known kind). On the old 1M talker it changed nothing (114/164 with or without it), because that talker's misses are wrong kinds, not broken asks. It has not been tried on the 17M talker yet.
+
+## 24-29 Dec 2026: Crescen, a crew brain from scratch
+
+A fresh start: a crew brain (8 voices per layer, 2 open per word), raised on raw internet text. Full record in
+[docs/crescen.md](docs/crescen.md). The headline results:
+- Its way of adding a skill (copy a voice, old parts at 1/10 speed, a quarter old text) kept old skills best of every
+  method on Kaggle, in three runs: 1.58 and 1.60 vs 1.64 and 1.66 for plain + replay on languages, and 1.156 vs 1.212
+  on English skills. A plain brain with the same stored size got 1.161.
+- Sealed fact box inside the brain: 4 wrong answers vs 56 for facts in the weights. It stayed quiet 91 of 105 times
+  when it didn't know (13 for the weights). Edits moved 0 other answers. It unzips back to every fact exactly.
+- Dreaming instead of stored old text kept the first language but not recent, light skills.
+- Not done yet: teaching it to talk. The first Kaggle try ran without a GPU.
